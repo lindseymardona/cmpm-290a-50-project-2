@@ -1,0 +1,123 @@
+/* App layout. Uses only Earmark tokens. */
+* { box-sizing: border-box; }
+html, body, #root { height: 100%; }
+body { margin: 0; background: var(--surface); }
+a { color: var(--ink); }
+a:focus-visible, button:focus-visible, summary:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+button { font: inherit; }
+
+/* Phone frame on desktop, full screen on a phone */
+.em-stage { min-height: 100%; display: flex; align-items: center; justify-content: center; padding: var(--space-4); }
+.em-phone { position: relative; width: 390px; height: min(844px, calc(100vh - 32px)); background: var(--bg); border: 1px solid var(--border); border-radius: 36px; overflow: hidden; box-shadow: var(--shadow-float); }
+.em-scroll { height: 100%; overflow-y: auto; overscroll-behavior: contain; }
+.em-scroll.has-tabs { padding-bottom: calc(var(--nav-height) + var(--fab) + var(--space-4)); }
+@media (max-width: 480px) {
+  .em-stage { padding: 0; }
+  .em-phone { width: 100%; height: 100dvh; border: none; border-radius: 0; box-shadow: none; }
+}
+
+.em-screen { min-height: 100%; padding: var(--space-5) 20px; display: flex; flex-direction: column; gap: var(--space-4); }
+.em-bottom { margin-top: auto; padding-top: var(--space-2); }
+.em-topbar { display: flex; justify-content: space-between; align-items: center; min-height: var(--tap-min); margin: -8px -8px 0; }
+.em-iconbtn { width: var(--tap-min); height: var(--tap-min); display: inline-flex; align-items: center; justify-content: center; border: none; background: none; color: var(--ink); border-radius: var(--radius-pill); cursor: pointer; }
+.em-iconbtn:hover { background: var(--surface); }
+
+.em-muted { color: var(--ink-muted); }
+.em-link { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+.em-split { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--space-3); }
+.em-baseline { display: flex; align-items: baseline; gap: var(--space-2); flex-wrap: wrap; }
+.em-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); }
+.em-fill { width: 100%; }
+.em-left { align-self: flex-start; padding-left: 0; }
+.em-q { margin: var(--space-1) 0 0; }
+.em-hello { display: flex; justify-content: space-between; align-items: center; }
+
+/* Notices on Home: a payment came in */
+.em-notice { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-4); border: 1.5px solid var(--yours); border-radius: var(--radius-md); background: var(--yours-soft); text-decoration: none; color: var(--ink); min-height: var(--tap-min); }
+.em-cardlink { text-decoration: none; }
+.em-eventcard { flex-direction: row; align-items: center; gap: var(--space-3); }
+.em-namelink { display: inline-flex; align-items: center; gap: var(--space-1); color: var(--ink); text-decoration: none; }
+
+/* "What's this?" */
+.em-whats summary { list-style: none; cursor: pointer; font-size: 13px; line-height: 18px; font-weight: 600; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; min-height: 32px; display: inline-flex; align-items: center; }
+.em-whats summary::-webkit-details-marker { display: none; }
+.em-whats > div { padding: var(--space-1) 0 var(--space-2); font-size: 14px; line-height: 21px; }
+
+/* Lists in You */
+.em-section { margin: var(--space-2) 0 calc(var(--space-1) * -1); font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink-muted); }
+.em-list { padding: var(--space-1) var(--space-4); gap: 0; }
+.em-row { display: flex; align-items: center; gap: var(--space-3); width: 100%; min-height: 56px; padding: 10px 0; border: none; border-top: 1px solid var(--border); background: none; text-align: left; color: var(--ink); text-decoration: none; cursor: pointer; }
+.em-list > .em-row:first-child { border-top: none; }
+.em-rowline { padding: 10px 0; border-bottom: 1px solid var(--border); }
+
+.em-datehead { margin: var(--space-3) 0 0; font-weight: 600; letter-spacing: 0.04em; }
+.em-empty { display: flex; flex-direction: column; align-items: center; gap: var(--space-2); padding: var(--space-7) var(--space-4); color: var(--yours); text-align: center; }
+.em-select { border: none; background: transparent; font: inherit; font-size: 15px; color: var(--ink); flex: 1; min-width: 0; outline: none; }
+
+/* Intake */
+.em-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.em-steps span { height: 4px; border-radius: var(--radius-pill); background: var(--surface); box-shadow: inset 0 0 0 1px var(--border); }
+.em-steps span.is-done { background: var(--action); box-shadow: none; }
+
+/* Forms */
+.em-fieldset { border: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); }
+.em-bigbox { height: 64px; }
+.em-bigbox input { font-size: 28px; font-weight: 700; }
+.em-bigbox .sp-field__prefix { font-size: 28px; }
+.em-catbtn { min-height: 52px; justify-content: center; }
+.em-photo { flex-direction: row; align-items: center; gap: var(--space-3); width: 100%; border: 1.5px dashed var(--border-control); cursor: pointer; color: var(--ink); }
+
+/* Bottom nav and + button (positions come from components.css) */
+.em-fab { cursor: pointer; z-index: 5; }
+.em-fab:hover { background: var(--action-hover); }
+.em-nav { z-index: 5; }
+.em-nav a { font-weight: 500; }
+.em-nav a.active { color: var(--ink); font-weight: 700; }
+
+/* Add sheet */
+.em-scrim { position: absolute; inset: 0; background: rgba(42, 33, 48, 0.4); z-index: 40; display: flex; align-items: flex-end; }
+.em-sheet { width: 100%; background: var(--bg); border-radius: var(--radius-lg) var(--radius-lg) 0 0; padding: var(--space-3) 20px var(--space-6); display: flex; flex-direction: column; gap: var(--space-3); box-shadow: var(--shadow-float); }
+.em-grabber { align-self: center; width: 40px; height: 4px; border-radius: var(--radius-pill); background: var(--border-control); }
+.em-sheetopt { display: flex; align-items: center; gap: var(--space-3); text-align: left; }
+
+/* Toast */
+.em-toast { position: absolute; left: var(--space-4); right: var(--space-4); top: var(--space-4); display: flex; justify-content: center; pointer-events: none; z-index: 50; }
+.em-toast__inner { display: flex; align-items: center; gap: var(--space-2); background: var(--ink); color: var(--bg); padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); box-shadow: var(--shadow-float); font-size: 14px; line-height: 20px; font-weight: 500; }
+
+/* Needs a look: a to-do, so it reads as an action */
+.em-needs { background: var(--review-soft); border: 1.5px solid var(--review-edge); color: var(--ink); gap: var(--space-3); }
+.em-needlist { display: flex; flex-direction: column; gap: 6px; }
+.em-needrow { display: flex; align-items: center; gap: var(--space-3); min-height: 56px; padding: 8px 12px; background: var(--bg); border-radius: var(--radius-md); color: var(--ink); text-decoration: none; }
+.em-needrow:hover { box-shadow: inset 0 0 0 1.5px var(--review-edge); }
+.em-needshead { display: flex; align-items: center; gap: var(--space-3); }
+.em-needs .sp-btn { text-decoration: none; flex: none; }
+.em-newtag { display: inline-block; margin-left: 4px; padding: 1px 7px; border-radius: var(--radius-pill); background: var(--action); color: var(--bg); font-size: 11px; line-height: 16px; font-weight: 700; vertical-align: 2px; }
+.sp-chip:has(.em-chipcount) { display: inline-flex; align-items: center; gap: 8px; padding-right: 8px; }
+.em-chipcount { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; min-width: 20px; height: 20px; padding: 0 6px; border-radius: var(--radius-pill); background: var(--review-edge); color: var(--bg); font-size: 12px; line-height: 1; font-weight: 700; font-variant-numeric: tabular-nums; }
+.em-needsbanner { display: flex; align-items: center; gap: var(--space-3); padding: 8px 8px 8px 12px; border-radius: var(--radius-md); background: var(--review-soft); border: 1.5px solid var(--review-edge); }
+.em-needsbanner .em-chipcount { margin-left: 0; }
+.em-smallbtn { min-height: 44px; padding: 0 18px; }
+.em-sortcard { gap: var(--space-3); border: 1.5px solid var(--review-edge); }
+.em-sorthead { display: flex; align-items: center; gap: var(--space-3); }
+.em-review { color: var(--review); font-weight: 600; }
+.em-split > .em-whats { flex: 1; }
+.em-split > .em-link { white-space: nowrap; padding-top: 7px; }
+/* Tonal button: a softer "yes" that doesn't shout */
+.sp-btn--tonal { background: var(--action-soft); color: var(--action); border: 1.5px solid var(--action-soft-edge); }
+.sp-btn--tonal:hover { background: var(--action-soft-hover); }
+.em-sortcard .em-two .sp-btn { padding: 0 10px; }
+.em-sortactions { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.em-morerow { display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding: 0 12px; border-radius: var(--radius-md); color: var(--ink); font-size: 14px; font-weight: 600; text-decoration: none; }
+.em-morerow:hover { background: color-mix(in srgb, var(--bg) 50%, transparent); }
+.em-titlerow { display: flex; align-items: center; gap: 4px; margin-left: -10px; }
+.em-titlerow > h1:first-child { margin-left: 10px !important; }
+.em-covered { display: inline-flex; align-items: center; gap: 6px; color: var(--yours); font-size: 15px; font-weight: 600; }
+/* Year-end: which source needs money kept aside */
+.em-taxtable td { vertical-align: middle; }
+.em-taxtable td:first-child { display: flex; flex-direction: column; gap: 2px; }
+.em-srcname { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; }
+.em-dot { display: inline-block; width: 10px; height: 10px; border-radius: 3px; flex: none; }
+.em-dot--none { background: var(--surface); box-shadow: inset 0 0 0 1.5px var(--border-control); }
+.em-taxpill { display: inline-block; padding: 3px 10px; border-radius: var(--radius-pill); background: var(--tax-soft); color: var(--tax); font-weight: 700; font-size: 14px; white-space: nowrap; }
+.em-taxnote { color: var(--ink-muted); font-size: 14px; }
+.em-taxline { color: var(--tax); font-weight: 700; }
