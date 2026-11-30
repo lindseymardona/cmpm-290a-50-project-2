@@ -1,12 +1,14 @@
 import { Link } from 'react-router-dom';
 import { useStore } from '../data/store';
-import { money, money0, monthSummary, setAsideSoFar } from '../lib/money';
+import { initials, money, money0, monthSummary, pendingSetAside, setAsideFor, setAsideSoFar } from '../lib/money';
 import { NeedsCard } from '../components/Needs';
-import { Icon, PaymentRow, StackedBar, WhatsThis } from '../components/ui';
+import { Icon, Logo, PaymentRow, StackedBar, WhatsThis } from '../components/ui';
 
 export default function Home() {
   const { payments, sources, expenses, events } = useStore();
   const setAside = setAsideSoFar(payments, sources, expenses);
+  const pending = pendingSetAside(payments);
+  const autoNew = payments.filter((p) => p.auto && p.isNew);
   const month = monthSummary(payments, sources);
   const needs = payments.filter((p) => p.status === 'unsorted').sort((a, b) => Number(!!b.isNew) - Number(!!a.isNew) || b.date.localeCompare(a.date));
   const transfer = events.find((e) => e.kind === 'transfer');
@@ -15,13 +17,29 @@ export default function Home() {
   return (
     <div className="em-screen">
       <header className="em-hello">
-        <div>
+        <div className="sp-col" style={{ gap: 10 }}>
+          <Logo />
           <h1 className="title-lg" style={{ margin: 0 }}>
             Hi, Maya
           </h1>
           <span className="caption em-muted">Tax year 2026 · November</span>
         </div>
       </header>
+
+      {autoNew.map((p) => (
+        <Link key={p.id} to={`/payment/${p.id}`} className="em-notice">
+          <span className="sp-listrow__avatar">{initials(p.name)}</span>
+          <span className="sp-listrow__main">
+            <span className="body-strong">
+              {p.name} paid you {money(p.amount)}
+            </span>
+            <span className="caption em-muted">
+              {p.status === 'personal' ? 'Marked personal automatically' : `Sorted as work automatically · ${money(setAsideFor(p, sources))} set aside`}
+            </span>
+          </span>
+          <Icon name="chevron" size={18} />
+        </Link>
+      ))}
 
       {transfer && (
         <Link to={`/transfer/${transfer.id}`} className="em-notice">
@@ -46,14 +64,31 @@ export default function Home() {
       )}
 
       <section className="sp-card">
-        <span className="sp-card__label">Keep for April 2027 taxes</span>
+        <span className="sp-card__label">Set aside for April 2027 taxes</span>
         <span className="display sp-num">{money0(setAside)}</span>
         <span className="em-covered">
-          <Icon name="check" size={18} /> Covers everything you’ve earned so far
+          <Icon name="check" size={18} /> Covers everything you’ve checked so far
         </span>
+        {pending.count > 0 && (
+          <Link to="/activity?filter=needs" state={{ from: 'home' }} className="em-pending">
+            {pending.amount > 0 ? (
+              <span>
+                <strong>+ about {money0(pending.amount)} more</strong> once you check {pending.count} {pending.count === 1 ? 'payment' : 'payments'}
+              </span>
+            ) : (
+              <span>
+                <strong>
+                  {pending.count} {pending.count === 1 ? 'payment' : 'payments'} to check
+                </strong>{' '}
+                · we don’t expect {pending.count === 1 ? 'it' : 'them'} to add more
+              </span>
+            )}
+            <Icon name="chevron" size={16} />
+          </Link>
+        )}
         <div className="em-split">
           <WhatsThis>
-            Your gig money comes in with no taxes taken out, so this is how much of it to keep for taxes. It goes up when you get paid and down when
+            Your gig money comes in with no taxes taken out, so this is how much of it to set aside for taxes. It goes up when you get paid and down when
             you log expenses. It’s a number to aim for, not a balance: we don’t hold or move your money, and we can’t see what you spend.
           </WhatsThis>
           <Link to="/you/summary" className="label em-link">

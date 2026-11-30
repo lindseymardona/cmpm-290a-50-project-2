@@ -3,8 +3,143 @@ import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useStore } from '../data/store';
 import type { Expense, Payment } from '../data/types';
 import { shortDate } from '../lib/money';
-import { ExpenseRow, Icon, PaymentRow } from '../components/ui';
+import { ExpenseRow, Icon, PaymentRow, PickerButton, PickerSheet } from '../components/ui';
 import { NeedsBanner, SortCard } from '../components/Needs';
+
+type DateRange = { from: string; to: string }; // ISO dates, inclusive
+const TODAY_ISO = '2026-11-30'; // the demo's "today"
+const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const iso = (y: number, m: number, d: number) => `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+const fmt = (d: string) => new Date(d + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+
+function rangeLabel(r: DateRange | null): string {
+  if (!r) return 'All of 2026';
+  return r.from === r.to ? fmt(r.from) : `${fmt(r.from)} – ${fmt(r.to)}`;
+}
+
+/** A small calendar: tap the first day, then the last. Quick picks cover the usual ranges. */
+function DateRangeSheet({ value, onApply, onClose }: { value: DateRange | null; onApply: (r: DateRange | null) => void; onClose: () => void }) {
+  const [draft, setDraft] = useState<DateRange | null>(value);
+  const [waitingForEnd, setWaitingForEnd] = useState(false);
+  const start = value ? new Date(value.to + 'T12:00:00') : new Date(TODAY_ISO + 'T12:00:00');
+  const [view, setView] = useState({ y: start.getFullYear(), m: start.getMonth() });
+  const first = new Date(view.y, view.m, 1).getDay();
+  const days = new Date(view.y, view.m + 1, 0).getDate();
+  const cells = [...Array(first).fill(null), ...Array.from({ length: days }, (_, i) => i + 1)];
+  const canPrev = !(view.y === 2026 && view.m === 0);
+  const canNext = iso(view.y, view.m + 1, 1) <= TODAY_ISO;
+
+  const tap = (d: string) => {
+    if (!draft || !waitingForEnd) {
+      setDraft({ from: d, to: d });
+      setWaitingForEnd(true);
+    } else {
+      setDraft(d < draft.from ? { from: d, to: draft.from } : { from: draft.from, to: d });
+      setWaitingForEnd(false);
+    }
+  };
+  const presets: Array<[string, DateRange | null]> = [
+    ['This month', { from: '2026-11-01', to: TODAY_ISO }],
+    ['Last 30 days', { from: '2026-10-31', to: TODAY_ISO }],
+    ['All of 2026', null],
+  ];
+  const same = (a: DateRange | null, b: DateRange | null) => (a === null ? b === null : b !== null && a.from === b.from && a.to === b.to);
+
+  return (
+    <div className="em-scrim" onClick={onClose}>
+      <div className="em-sheet" role="dialog" aria-modal="true" aria-label="Dates" onClick={(e) => e.stopPropagation()}>
+        <span className="em-grabber" aria-hidden="true" />
+        <div className="em-split" style={{ alignItems: 'baseline' }}>
+          <h2 className="title" style={{ margin: '4px 0 0' }}>
+            Dates
+          </h2>
+          <span className="body-strong" style={{ color: 'var(--action)' }}>
+            {waitingForEnd ? `${fmt(draft!.from)} – pick an end` : rangeLabel(draft)}
+          </span>
+        </div>
+        <div className="em-pickers">
+          {presets.map(([label, r]) => (
+            <button
+              key={label}
+              type="button"
+              className="sp-chip"
+              aria-pressed={same(draft, r)}
+              onClick={() => {
+                setDraft(r);
+                setWaitingForEnd(false);
+              }}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        <div className="em-calhead">
+          <button type="button" className="em-iconbtn" aria-label="Previous month" disabled={!canPrev} onClick={() => setView(view.m === 0 ? { y: view.y - 1, m: 11 } : { y: view.y, m: view.m - 1 })}>
+            <Icon name="back" size={18} />
+          </button>
+          <span className="body-strong">
+            {MONTH_NAMES[view.m]} {view.y}
+          </span>
+          <button type="button" className="em-iconbtn" aria-label="Next month" disabled={!canNext} onClick={() => setView(view.m === 11 ? { y: view.y + 1, m: 0 } : { y: view.y, m: view.m + 1 })}>
+            <Icon name="chevron" size={18} />
+          </button>
+        </div>
+        <div className="em-cal" role="grid" aria-label={`${MONTH_NAMES[view.m]} ${view.y}`}>
+          {['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((w, i) => (
+            <span key={i} className="em-calwd" aria-hidden="true">
+              {w}
+            </span>
+          ))}
+          {cells.map((d, i) => {
+            if (d === null) return <span key={`b${i}`} />;
+            const day = iso(view.y, view.m, d);
+            const future = day > TODAY_ISO;
+            const on = draft && day >= draft.from && day <= draft.to;
+            const isStart = draft && day === draft.from;
+            const isEnd = draft && day === draft.to;
+            return (
+              <span key={day} className={`em-calcell ${on ? 'is-in' : ''} ${isStart ? 'is-start' : ''} ${isEnd ? 'is-stop' : ''}`}>
+                <button
+                  type="button"
+                  className={`em-calday ${isStart || isEnd ? 'is-end' : ''} ${day === TODAY_ISO ? 'is-today' : ''}`}
+                  disabled={future}
+                  aria-pressed={!!on}
+                  aria-label={fmt(day)}
+                  onClick={() => tap(day)}
+                >
+                  {d}
+                </button>
+              </span>
+            );
+          })}
+        </div>
+        <div className="em-two">
+          <button
+            type="button"
+            className="sp-btn sp-btn--secondary"
+            onClick={() => {
+              setDraft(null);
+              setWaitingForEnd(false);
+            }}
+          >
+            Clear
+          </button>
+          <button
+            type="button"
+            className="sp-btn sp-btn--primary"
+            disabled={waitingForEnd}
+            onClick={() => {
+              onApply(draft);
+              onClose();
+            }}
+          >
+            Show
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 type Filter = 'all' | 'needs' | 'income' | 'not-income' | 'expenses';
 type Item = { kind: 'payment'; date: string; p: Payment } | { kind: 'expense'; date: string; e: Expense };
@@ -20,6 +155,11 @@ export default function Activity() {
   const filter = (params.get('filter') as Filter) || 'all';
   const [query, setQuery] = useState('');
   const [sourceId, setSourceId] = useState('all');
+  // Dates: a precise range of days (null = the whole year).
+  const [range, setRange] = useState<DateRange | null>(null);
+  const [picking, setPicking] = useState<'source' | 'dates' | null>(null);
+  const inRange = (date: string) => !range || (date >= range.from && date <= range.to);
+  const sourceOptions = [{ value: 'all', label: 'All sources' }, ...sources.map((s) => ({ value: s.id, label: s.name }))];
 
   const needsCount = payments.filter((p) => p.status === 'unsorted').length;
   const chips: Array<[Filter, string]> = [
@@ -39,6 +179,7 @@ export default function Activity() {
         if (filter === 'income' && !(p.status === 'work' || p.status === 'paycheck')) return false;
         if (filter === 'not-income' && p.status !== 'personal') return false;
         if (sourceId !== 'all' && p.sourceId !== sourceId) return false;
+        if (!inRange(p.date)) return false;
         return !q || p.name.toLowerCase().includes(q) || (p.note ?? '').toLowerCase().includes(q);
       })
       .map((p) => ({ kind: 'payment', date: p.date, p }));
@@ -46,11 +187,12 @@ export default function Activity() {
       filter === 'all' || filter === 'expenses'
         ? expenses
             .filter((e) => sourceId === 'all' || sourceId === 'music')
+            .filter((e) => inRange(e.date))
             .filter((e) => !q || (e.note ?? '').toLowerCase().includes(q) || e.category.includes(q))
             .map((e) => ({ kind: 'expense', date: e.date, e }))
         : [];
     return [...ps, ...es].sort((a, b) => b.date.localeCompare(a.date));
-  }, [payments, expenses, filter, query, sourceId]);
+  }, [payments, expenses, filter, query, sourceId, range]);
 
   const groups = items.reduce<Record<string, Item[]>>((acc, it) => {
     (acc[it.date] ||= []).push(it);
@@ -75,7 +217,7 @@ export default function Activity() {
           <input type="search" aria-label="Search activity" placeholder="Search by name or note" value={query} onChange={(e) => setQuery(e.target.value)} />
         </span>
       </label>
-      <div className="sp-row" style={{ gap: 8 }} role="group" aria-label="Filter">
+      <div className="em-chiprow" role="group" aria-label="Filter">
         {chips.map(([value, label]) => (
           <button key={value} type="button" className="sp-chip" aria-pressed={filter === value} onClick={() => setParams(value === 'all' ? {} : { filter: value })}>
             {label}
@@ -83,34 +225,17 @@ export default function Activity() {
           </button>
         ))}
       </div>
-      <div className="em-two">
-        <label className="sp-field em-fill">
-          <span className="sp-field__label">Source</span>
-          <span className="sp-field__box">
-            <select value={sourceId} onChange={(e) => setSourceId(e.target.value)} className="em-select">
-              <option value="all">All sources</option>
-              {sources.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.name}
-                </option>
-              ))}
-            </select>
-          </span>
-        </label>
-        <label className="sp-field em-fill">
-          <span className="sp-field__label">Month</span>
-          <span className="sp-field__box">
-            <select className="em-select" defaultValue="nov">
-              <option value="nov">November 2026</option>
-            </select>
-          </span>
-        </label>
+      <div className="em-pickers">
+        <PickerButton label="Source" icon="filter" value={sourceOptions.find((o) => o.value === sourceId)!.label} onClick={() => setPicking('source')} />
+        <PickerButton label="Dates" icon="calendar" value={rangeLabel(range)} onClick={() => setPicking('dates')} />
       </div>
+      {picking === 'source' && <PickerSheet title="Source" options={sourceOptions} value={sourceId} onChange={setSourceId} onClose={() => setPicking(null)} />}
+      {picking === 'dates' && <DateRangeSheet value={range} onApply={setRange} onClose={() => setPicking(null)} />}
 
       {filter !== 'needs' && needsCount > 0 && <NeedsBanner count={needsCount} onGo={() => setParams({ filter: 'needs' })} />}
       {filter === 'needs' && items.length > 0 && (
         <p className="body em-muted" style={{ margin: 0 }}>
-          Each one counts as work until you sort it, to be safe.
+          We guessed from each note. Approve it if it’s right, or change it. Checked payments are added to your totals.
         </p>
       )}
 

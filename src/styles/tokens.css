@@ -13,6 +13,7 @@
   --action-soft: #eee5f4;
   --action-soft-hover: #e4d7ee;
   --action-soft-edge: #c7afd8;
+  --suggest-edge: #7d5a99;
   --on-action: #ffffff;
   --tax: #5a3fb5;
   --tax-soft: #e9e2fb;
@@ -43,6 +44,7 @@
   --action-soft: #ececf0;
   --action-soft-hover: #e0e0e6;
   --action-soft-edge: #b9b9c2;
+  --suggest-edge: #8a8a96;
   --on-action: #ffffff;
   --tax: #5b3fd0;
   --tax-soft: #efebfd;

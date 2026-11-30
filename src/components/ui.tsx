@@ -34,6 +34,25 @@ const PATHS: Record<string, ReactNode> = {
     </>
   ),
   check: <path d="M5 12l5 5 9-10" />,
+  work: (
+    <>
+      <rect x="3.5" y="7.5" width="17" height="12" rx="2" />
+      <path d="M9 7.5V5.5a1.5 1.5 0 0 1 1.5-1.5h3A1.5 1.5 0 0 1 15 5.5v2M3.5 12.5h17" />
+    </>
+  ),
+  personal: (
+    <>
+      <circle cx="9" cy="9" r="3" />
+      <circle cx="16.5" cy="10" r="2.5" />
+      <path d="M3.5 19c.8-3 3-4.5 5.5-4.5s4.7 1.5 5.5 4.5M14.5 15c2.6-.4 4.8.8 5.8 3.5" />
+    </>
+  ),
+  unsure: (
+    <>
+      <circle cx="12" cy="12" r="8.5" />
+      <path d="M9.6 9.5a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.1-2.4 3.6M12 17.2v.1" />
+    </>
+  ),
 };
 
 export function Icon({ name, size = 22 }: { name: keyof typeof PATHS | string; size?: number }) {
@@ -41,6 +60,66 @@ export function Icon({ name, size = 22 }: { name: keyof typeof PATHS | string; s
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       {PATHS[name]}
     </svg>
+  );
+}
+
+/* ---------- Bottom-sheet picker (in place of a web <select>) ---------- */
+export function PickerButton({ label, value, onClick }: { label: string; value: string; onClick: () => void }) {
+  return (
+    <button type="button" className="em-picker" aria-haspopup="dialog" onClick={onClick}>
+      <span className="em-muted">{label}:</span> <strong>{value}</strong>
+      <span className="em-picker__chev">
+        <Icon name="chevron" size={14} />
+      </span>
+    </button>
+  );
+}
+
+export function PickerSheet<T extends string>({
+  title,
+  options,
+  value,
+  onChange,
+  onClose,
+}: {
+  title: string;
+  options: Array<{ value: T; label: string }>;
+  value: T;
+  onChange: (v: T) => void;
+  onClose: () => void;
+}) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
+  return (
+    <div className="em-scrim" onClick={onClose}>
+      <div className="em-sheet" role="dialog" aria-modal="true" aria-label={title} onClick={(e) => e.stopPropagation()}>
+        <span className="em-grabber" aria-hidden="true" />
+        <h2 className="title" style={{ margin: '4px 0 0' }}>
+          {title}
+        </h2>
+        <div className="em-sheetlist" role="radiogroup" aria-label={title}>
+          {options.map((o) => (
+            <button
+              key={o.value}
+              type="button"
+              role="radio"
+              aria-checked={o.value === value}
+              className="em-sheetrow"
+              onClick={() => {
+                onChange(o.value);
+                onClose();
+              }}
+            >
+              <span>{o.label}</span>
+              {o.value === value && <Icon name="check" size={18} />}
+            </button>
+          ))}
+        </div>
+      </div>
+    </div>
   );
 }
 
@@ -66,6 +145,37 @@ export function TopBar({ title, back, close }: { title?: string; back?: string |
   );
 }
 
+/* ---------- Logo (G2: a coin set aside) ---------- */
+export function LogoMark({ size = 28, bare = false }: { size?: number; bare?: boolean }) {
+  return (
+    <svg width={size} height={size} viewBox={bare ? '8 10 84 84' : '0 0 100 100'} aria-hidden="true" style={{ flex: 'none' }}>
+      <defs>
+        <pattern id="em-logo-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+          <rect width="6" height="6" fill="#e9e2fb" />
+          <rect width="3" height="6" fill="#8a76c9" />
+        </pattern>
+      </defs>
+      {!bare && <rect x="4" y="4" width="92" height="92" rx="22" fill="#e9e2fb" />}
+      <circle cx="36" cy="64" r="25" fill="#2f7a54" />
+      <circle cx="42" cy="58" r="25" fill="#3a9064" />
+      <circle cx="42" cy="58" r="18" fill="none" stroke="#e9e2fb" strokeWidth="2.5" opacity="0.7" />
+      <text x="42" y="66" textAnchor="middle" fontFamily="Nunito, sans-serif" fontWeight="800" fontSize="22" fill="#e9e2fb">
+        $
+      </text>
+      <circle cx="75" cy="27" r="13" fill="url(#em-logo-hatch)" stroke="#8a76c9" strokeWidth="2" />
+    </svg>
+  );
+}
+
+export function Logo() {
+  return (
+    <span className="em-logo" aria-label="Earmark">
+      <LogoMark size={28} bare />
+      <span aria-hidden="true">earmark</span>
+    </span>
+  );
+}
+
 /* ---------- Badge ---------- */
 const BADGE: Record<Status | 'expense', [string, string]> = {
   work: ['yours', 'Work'],
@@ -82,23 +192,56 @@ export function Badge({ status }: { status: Status | 'expense' }) {
 /* ---------- List rows ---------- */
 export function PaymentRow({ p }: { p: Payment }) {
   return (
-    <Link to={p.isNew ? `/intake/${p.id}` : `/payment/${p.id}`} className="sp-listrow">
+    <Link to={`/payment/${p.id}`} className="sp-listrow">
       <span className="sp-listrow__avatar">{initials(p.name) || '$'}</span>
       <span className="sp-listrow__main">
         <span className="sp-listrow__title">{p.name}</span>
         <span className="sp-listrow__sub">
           {PLATFORM_LABEL[p.platform]} · {p.note ? `“${p.note}”` : shortDate(p.date)}
         </span>
+        {p.auto && (
+          <span className="em-autotag">
+            <Icon name="check" size={12} /> Sorted automatically
+          </span>
+        )}
       </span>
       <span className="sp-listrow__end">
         <span className="body-strong sp-num">{money(p.amount)}</span>
-        {p.unsure ? <span className="sp-badge sp-badge--personal">Work, unsure</span> : <Badge status={p.status} />}
+        {p.unsure ? <span className="sp-badge em-badge-unsure">Work, unsure</span> : <Badge status={p.status} />}
       </span>
     </Link>
   );
 }
 
-const EXPENSE_LABEL = { gear: 'Gear', software: 'Software', travel: 'Travel', other: 'Other' };
+export const EXPENSE_LABEL: Record<string, string> = {
+  gear: 'Gear',
+  software: 'Software',
+  car: 'Car and gas',
+  travel: 'Travel',
+  meals: 'Work meals',
+  marketing: 'Marketing',
+  fees: 'Booking fees',
+  contractors: 'Paying musicians',
+  lessons: 'Lessons',
+  phone: 'Phone and internet',
+  repairs: 'Repairs',
+  other: 'Other',
+};
+/** The tax-form category each expense counts toward. */
+export const EXPENSE_TAX_LINE: Record<string, string> = {
+  gear: 'Supplies (big items: depreciation)',
+  software: 'Office expense',
+  car: 'Car and truck expenses',
+  travel: 'Travel',
+  meals: 'Meals (only part counts)',
+  marketing: 'Advertising',
+  fees: 'Commissions and fees',
+  contractors: 'Contract labor',
+  lessons: 'Other expenses',
+  phone: 'Utilities (work share)',
+  repairs: 'Repairs and maintenance',
+  other: 'Other expenses',
+};
 export function ExpenseRow({ e }: { e: Expense }) {
   return (
     <div className="sp-listrow">
@@ -222,6 +365,8 @@ export function TabBar({ onAdd }: { onAdd: () => void }) {
     { to: '/activity', label: 'Activity', icon: 'activity', end: false },
     { to: '/you', label: 'You', icon: 'you', end: false },
   ];
+  // Payments waiting in Needs a look show as a count on the Activity tab.
+  const waiting = useStore((st) => st.payments.filter((p) => p.status === 'unsorted').length);
   return (
     <>
       <button type="button" className="sp-fab em-fab" aria-label="Add income or an expense" onClick={onAdd}>
@@ -229,8 +374,20 @@ export function TabBar({ onAdd }: { onAdd: () => void }) {
       </button>
       <nav className="sp-nav em-nav" aria-label="Main">
         {tabs.map((t) => (
-          <NavLink key={t.to} to={t.to} end={t.end}>
-            <Icon name={t.icon} />
+          <NavLink
+            key={t.to}
+            to={t.to}
+            end={t.end}
+            aria-label={t.to === '/activity' && waiting > 0 ? `Activity, ${waiting} ${waiting === 1 ? 'payment needs' : 'payments need'} a look` : undefined}
+          >
+            <span className="em-tabicon">
+              <Icon name={t.icon} />
+              {t.to === '/activity' && waiting > 0 && (
+                <span className="em-tabbadge" aria-hidden="true">
+                  {waiting}
+                </span>
+              )}
+            </span>
             {t.label}
           </NavLink>
         ))}

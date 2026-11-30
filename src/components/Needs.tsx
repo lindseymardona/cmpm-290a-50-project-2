@@ -3,48 +3,64 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useStore } from '../data/store';
 import type { Payment } from '../data/types';
-import { initials, money, PLATFORM_LABEL, setAsideFor, shortDate } from '../lib/money';
+import { shortName, guessKind, guessWord, initials, money, PLATFORM_LABEL, round, setAsideIfWork, shortDate } from '../lib/money';
 import { Icon } from './ui';
 
-export const openPath = (p: Payment) => (p.isNew ? `/intake/${p.id}` : `/payment/${p.id}`);
+export const openPath = (p: Payment) => `/payment/${p.id}`;
 const plural = (n: number) => (n === 1 ? '1 payment needs' : `${n} payments need`);
 
 function NewTag() {
   return <span className="em-newtag">New</span>;
 }
 
-/** Home: the to-do card. Shows the newest payment to sort, and one link to the rest. */
+/** Home: the to-do card. One payment opens on its own; several go to the quick list in one tap. */
 export function NeedsCard({ needs }: { needs: Payment[] }) {
-  const [top, ...rest] = needs;
+  const [top] = needs;
+  const many = needs.length > 1;
+  const names = needs.slice(0, 3).map((p) => shortName(p.name));
   return (
     <section className="sp-card em-needs" aria-labelledby="needs-title">
       <span className="sp-col" style={{ gap: 2 }}>
         <h2 id="needs-title" className="title" style={{ margin: 0 }}>
           {plural(needs.length)} a look
         </h2>
-        <span className="caption">Counted as work until you sort {needs.length === 1 ? 'it' : 'them'}, to be safe</span>
+        <span className="caption">
+          {many ? 'We guessed from each note. Check them to add them to your totals.' : 'We guessed from the note. Check it to add it to your totals.'}
+        </span>
       </span>
-      <div className="em-needlist">
+      {many ? (
+        <>
+          <div className="em-needpeople">
+            <span className="em-avatars" aria-hidden="true">
+              {needs.slice(0, 3).map((p) => (
+                <span key={p.id} className="sp-listrow__avatar">
+                  {initials(p.name) || '$'}
+                </span>
+              ))}
+            </span>
+            <span className="caption em-muted">
+              {names.join(', ')}
+              {needs.length > 3 ? ` and ${needs.length - 3} more` : ''}
+              {needs.some((p) => p.isNew) ? ` · ${needs.filter((p) => p.isNew).length} new` : ''}
+            </span>
+          </div>
+          <Link to="/activity?filter=needs" state={{ from: 'home' }} className="sp-btn sp-btn--primary em-needsgo">
+            Sort {needs.length} payments
+          </Link>
+        </>
+      ) : (
         <Link to={openPath(top)} className="em-needrow">
           <span className="sp-listrow__avatar">{initials(top.name) || '$'}</span>
           <span className="sp-listrow__main">
             <span className="body-strong">
               {top.name} {top.isNew && <NewTag />}
             </span>
-            <span className="caption em-muted">
-              {top.isNew ? 'Tap to see how much is yours' : `${PLATFORM_LABEL[top.platform]}${top.note ? ` · “${top.note}”` : ''}`}
-            </span>
+            <span className="caption em-muted">{top.isNew ? 'Tap to see how much is yours' : `${PLATFORM_LABEL[top.platform]}${top.note ? ` · “${top.note}”` : ''}`}</span>
           </span>
           <span className="body-strong sp-num">{money(top.amount)}</span>
           <Icon name="chevron" size={18} />
         </Link>
-        {rest.length > 0 && (
-          <Link to="/activity?filter=needs" state={{ from: 'home' }} className="em-morerow">
-            <span>+ {rest.length} more to sort</span>
-            <Icon name="chevron" size={18} />
-          </Link>
-        )}
-      </div>
+      )}
     </section>
   );
 }
@@ -66,23 +82,26 @@ export function NeedsBanner({ count, onGo }: { count: number; onGo: () => void }
   );
 }
 
-/** Activity → Needs a look: each card stays closed until she chooses to sort it here or answer the intake questions. */
+/** Activity → Needs a look: the app guesses from the note. One tap approves the guess; Change opens the payment page to fix it. */
 export function SortCard({ p }: { p: Payment }) {
-  const { sources, resolvePayment, showToast } = useStore();
-  const [open, setOpen] = useState(false);
-  const [kind, setKind] = useState<'work' | 'personal' | null>(null);
-  const first = p.name.split(' ')[0];
+  const { resolvePayment, showToast } = useStore();
+  const guess = guessKind(p.note);
+  const word = guessWord(p.note);
+  const ifWork = setAsideIfWork(p);
+  const kind = guess ?? 'work';
+  const first = shortName(p.name);
+  // After "Looks right", ask once whether to sort this person's future payments the same way.
+  const [asking, setAsking] = useState(false);
 
-  const finish = (remember: boolean) => {
-    if (!kind) return;
+  const approve = (remember: boolean) => {
     const moved = resolvePayment(p.id, kind, remember);
-    if (kind === 'personal') showToast(moved > 0 ? `Marked personal. ${money(moved)} less to keep for taxes.` : 'Marked as personal.');
-    else showToast('Sorted as work.');
+    if (guess === 'personal') showToast(moved > 0 ? `Marked personal. ${money(moved)} less to set aside.` : 'Marked personal. Not counted as income.');
+    else showToast(moved < 0 ? `Sorted as work. Added ${money(-moved)} to your set-aside.` : 'Sorted as work.');
   };
 
   return (
     <article className="sp-card em-sortcard" aria-label={`${p.name}, ${money(p.amount)}`}>
-      <div className="em-sorthead">
+      <Link to={openPath(p)} className="em-sorthead" aria-label={`${p.name}, ${money(p.amount)}: see the full split`}>
         <span className="sp-listrow__avatar">{initials(p.name) || '$'}</span>
         <span className="sp-listrow__main">
           <span className="body-strong">
@@ -94,53 +113,59 @@ export function SortCard({ p }: { p: Payment }) {
           </span>
         </span>
         <span className="body-strong sp-num">{money(p.amount)}</span>
-      </div>
+      </Link>
 
-      {!open ? (
-        <>
-          <span className="caption em-review">Counted as work for now · {money(setAsideFor(p, sources))} toward taxes</span>
-          <div className="em-sortactions">
-            <button type="button" className="sp-btn sp-btn--tonal em-smallbtn" onClick={() => setOpen(true)}>
-              Sort it
-            </button>
-            <Link to={`/intake/${p.id}`} className="label em-link">
-              Answer a few questions
-            </Link>
-          </div>
-        </>
-      ) : !kind ? (
-        <>
-          <span className="body-strong">What was this for?</span>
-          <div className="em-two">
-            <button type="button" className="sp-btn sp-btn--secondary" onClick={() => setKind('work')}>
-              Work
-            </button>
-            <button type="button" className="sp-btn sp-btn--secondary" onClick={() => setKind('personal')}>
-              Personal, not work
-            </button>
-          </div>
-          <button type="button" className="sp-btn sp-btn--text em-left" onClick={() => setOpen(false)}>
-            Cancel
+      <div className="em-guess">
+        {guess === 'personal' ? (
+          <span className="em-guesspill em-guesspill--personal">
+            <Icon name="personal" size={14} /> Personal
+          </span>
+        ) : guess === 'work' ? (
+          <span className="em-guesspill em-guesspill--work">
+            <Icon name="work" size={14} /> Work
+          </span>
+        ) : (
+          <span className="em-guesspill em-guesspill--unsure">
+            <Icon name="unsure" size={14} /> Not sure
+          </span>
+        )}
+        <span className="caption em-muted">
+          {guess ? `guessed from “${word}”` : p.note ? 'the note doesn’t say' : 'no note to go on'}
+        </span>
+      </div>
+      <span className="caption em-muted">
+        {guess === 'personal' ? 'Not counted as income' : `${money(ifWork)} to set aside · ${money(round(p.amount - p.fee - ifWork))} yours`}
+        {guess ? '' : ' if it’s work'}
+      </span>
+
+      {!asking ? (
+        <div className="em-two">
+          <button type="button" className="em-softbtn em-softbtn--filled" onClick={() => setAsking(true)}>
+            <Icon name="check" size={16} />
+            {guess ? 'Looks right' : 'It’s work'}
           </button>
-        </>
+          <Link to={openPath(p)} className="em-softbtn">
+            Change
+          </Link>
+        </div>
       ) : (
-        <>
+        <div className="em-reveal" key="remember">
           <span className="sp-col" style={{ gap: 2 }}>
-            <span className="body-strong">Got it, that’s {kind === 'work' ? 'work' : 'personal'}.</span>
+            <span className="body-strong">Got it, that’s {kind}.</span>
             <span className="body">Sort future payments from {first} this way too?</span>
           </span>
           <div className="em-two">
-            <button type="button" className="sp-btn sp-btn--tonal" onClick={() => finish(true)}>
+            <button type="button" className="em-softbtn em-softbtn--filled" onClick={() => approve(true)}>
               Yes
             </button>
-            <button type="button" className="sp-btn sp-btn--secondary" onClick={() => finish(false)}>
+            <button type="button" className="em-softbtn" onClick={() => approve(false)}>
               Just this once
             </button>
           </div>
-          <button type="button" className="sp-btn sp-btn--text em-left" onClick={() => setKind(null)}>
+          <button type="button" className="sp-btn sp-btn--text em-left" onClick={() => setAsking(false)}>
             Back
           </button>
-        </>
+        </div>
       )}
     </article>
   );

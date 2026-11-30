@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useStore } from '../data/store';
 import type { CoverPlan } from '../data/types';
 import { estimateOwed, money, money0, PLATFORM_LABEL, round, SET_ASIDE_RATE, setAsideSoFar, shortDate, sum, yearSummary } from '../lib/money';
-import { ChoiceGroup, Icon, ProgressBar, StackedBar, TopBar, WhatsThis } from '../components/ui';
+import { ChoiceGroup, EXPENSE_LABEL, EXPENSE_TAX_LINE, Icon, ProgressBar, StackedBar, TopBar, WhatsThis } from '../components/ui';
 
 function Row({ to, title, sub, onClick }: { to?: string; title: string; sub?: string; onClick?: () => void }) {
   const inner = (
@@ -27,7 +27,7 @@ function Row({ to, title, sub, onClick }: { to?: string; title: string; sub?: st
 }
 
 export default function You() {
-  const { sources, clients, coverPlan, showToast, simulateJordan, simulateTransfer, resetDemo } = useStore();
+  const { sources, clients, coverPlan, showToast, simulateJordan, simulateRepeat, simulateTransfer, resetDemo } = useStore();
   const navigate = useNavigate();
   const count = (id: string) => clients.filter((c) => c.sourceId === id).length;
   const PLAN: Record<CoverPlan, string> = {
@@ -91,6 +91,14 @@ export default function You() {
           sub="Starts Flow 1 from Needs a look on Home"
           onClick={() => {
             simulateJordan();
+            navigate('/');
+          }}
+        />
+        <Row
+          title="Jordan pays you again"
+          sub="After you said Yes for Jordan, it’s sorted automatically"
+          onClick={() => {
+            simulateRepeat();
             navigate('/');
           }}
         />
@@ -233,7 +241,7 @@ export function TaxSetup() {
       <section className="sp-card">
         <span className="sp-card__label">Planning for 2026</span>
         <div className="em-split">
-          <span className="body">To keep so far</span>
+          <span className="body">Set aside so far</span>
           <span className="body-strong sp-num">{money0(keep)}</span>
         </div>
         <div className="em-split">
@@ -270,7 +278,7 @@ export function TaxSetup() {
           { value: 'withholding', label: 'Have my bar job take out a little extra', hint: `About ${money0(perPaycheck)} more per paycheck (estimate). You update your W-4 with your employer. No second account needed.` },
           { value: 'pay-as-you-go', label: 'Pay the IRS as I go', hint: 'We remind you when payments are due' },
           { value: 'savings', label: 'Move it to a savings account', hint: 'We tell you how much to move after each payment' },
-          { value: 'track', label: 'Just keep track for me', hint: 'The money stays in your account. Home shows how much to keep.' },
+          { value: 'track', label: 'Just keep track for me', hint: 'The money stays in your account. Home shows how much to set aside.' },
         ]}
       />
       <a className="label em-link" href="https://www.irs.gov/individuals/tax-withholding-estimator" target="_blank" rel="noreferrer">
@@ -308,6 +316,23 @@ export function YearSummary() {
   const estimate = estimateOwed(payments, sources, expenses);
   const setAside = setAsideSoFar(payments, sources, expenses);
   const unsure = payments.filter((p) => p.unsure && p.status === 'work');
+  const unchecked = payments.filter((p) => p.status === 'unsorted').length;
+  // Expenses and gig costs added up by the tax-form line they count toward.
+  const lineOf = (c: string) => EXPENSE_TAX_LINE[c].replace(/ \(.*\)$/, '');
+  const rows: Array<{ line: string; label: string; amount: number }> = [
+    ...expenses.map((e) => ({ line: lineOf(e.category), label: EXPENSE_LABEL[e.category], amount: e.amount })),
+    ...payments
+      .filter((p) => p.status === 'work')
+      .flatMap((p) => p.gigCosts.map((g) => ({ line: lineOf(g.category === 'travel' ? 'car' : 'other'), label: 'Gig costs', amount: g.amount }))),
+  ];
+  const byLine = Object.values(
+    rows.reduce<Record<string, { line: string; from: string[]; total: number }>>((acc, r) => {
+      const x = (acc[r.line] ||= { line: r.line, from: [], total: 0 });
+      if (!x.from.includes(r.label)) x.from.push(r.label);
+      x.total = Math.round((x.total + r.amount) * 100) / 100;
+      return acc;
+    }, {}),
+  ).sort((a, b) => b.total - a.total);
   return (
     <div className="em-screen">
       <TopBar back={true} />
@@ -315,7 +340,7 @@ export function YearSummary() {
         <h1 className="title-lg" style={{ margin: 0 }}>
           2026 tax summary
         </h1>
-        <span className="body em-muted">Jan 1 – Nov 29 · updates as payments come in</span>
+        <span className="body em-muted">Jan 1 – Nov 30 · updates as payments come in</span>
       </div>
       <section className="sp-card">
         <span className="sp-card__label">Income so far</span>
@@ -324,7 +349,7 @@ export function YearSummary() {
           parts={[
             { key: 'pay', label: 'Bar job (taxes already taken out)', value: y.paycheck, cls: 'sp-seg--paycheck', to: '/you/sources/bar' },
             { key: 'rest', label: 'Gigs, the rest', value: round(y.gigIncome - setAside), cls: 'sp-seg--yours', to: '/you/sources/music' },
-            { key: 'keep', label: 'Gigs, to keep for taxes', value: setAside, cls: 'sp-seg--tax', to: '/you/sources/music' },
+            { key: 'keep', label: 'Gigs, set aside for taxes', value: setAside, cls: 'sp-seg--tax', to: '/you/sources/music' },
           ]}
         />
       </section>
@@ -363,25 +388,22 @@ export function YearSummary() {
               </td>
               <td className="num">{money0(y.gigIncome)}</td>
               <td className="num">
-                <span className="em-taxpill">{money0(setAside)} to keep</span>
-              </td>
-            </tr>
-            <tr>
-              <td>
-                <span className="em-srcname">
-                  <i className="em-dot em-dot--none" />
-                  Personal
-                </span>
-                <span className="caption em-muted">Not income</span>
-              </td>
-              <td className="num em-muted">{money0(y.personal)}</td>
-              <td className="num">
-                <span className="em-taxnote">None</span>
+                <span className="em-taxpill">{money0(setAside)} set aside</span>
               </td>
             </tr>
           </tbody>
         </table>
-        <span className="caption em-muted">Only your gigs need money kept aside. Your bar job already takes taxes out of each paycheck.</span>
+        <span className="caption em-muted">Only your gigs need money set aside. Your bar job already takes taxes out of each paycheck.</span>
+        {y.personal > 0 && (
+          <Link to="/activity?filter=not-income" className="caption em-link" style={{ alignSelf: 'flex-start' }}>
+            Not counted: {money0(y.personal)} in personal payments ›
+          </Link>
+        )}
+        {unchecked > 0 && (
+          <Link to="/activity?filter=needs" className="caption em-link" style={{ alignSelf: 'flex-start' }}>
+            Not included yet: {unchecked} {unchecked === 1 ? 'payment' : 'payments'} to check ›
+          </Link>
+        )}
       </section>
 
       <section className="sp-card">
@@ -404,11 +426,41 @@ export function YearSummary() {
             <span className="sp-num">{money0(y.profit)}</span>
           </div>
           <div className="sp-receipt__line em-taxline">
-            <span>To keep for taxes</span>
+            <span>Set aside for taxes</span>
             <span className="sp-num">{money0(setAside)}</span>
           </div>
         </div>
         <span className="caption em-muted">Estimated for the full year: about {money0(estimate)}</span>
+      </section>
+
+      <section className="sp-card">
+        <span className="sp-card__label">Work expenses by tax category</span>
+        <table className="sp-table em-taxtable">
+          <thead>
+            <tr>
+              <th>On your tax form</th>
+              <th className="num">Total</th>
+            </tr>
+          </thead>
+          <tbody>
+            {byLine.map((r) => (
+              <tr key={r.line}>
+                <td>
+                  <span className="em-srcname">{r.line}</span>
+                  <span className="caption em-muted">{r.from.join(', ')}</span>
+                </td>
+                <td className="num">{money(r.total)}</td>
+              </tr>
+            ))}
+          </tbody>
+          <tfoot>
+            <tr>
+              <td>All work expenses</td>
+              <td className="num">{money(sum(byLine.map((r) => r.total)))}</td>
+            </tr>
+          </tfoot>
+        </table>
+        <span className="caption em-muted">These go on the expense lines of Schedule C, the self-employment part of your tax return.</span>
       </section>
 
       {unsure.length > 0 && (

@@ -13,8 +13,8 @@ export const PRIOR = {
   paycheck: 16200,
   gigIncome: 3842,
   fees: 96,
-  workCosts: 140,
-  setAside: 950,
+  workCosts: 0,
+  setAside: 985,
 };
 
 /** Months of 2026 covered by the data (Jan through Nov). Used to project the full year. */
@@ -30,13 +30,56 @@ export const money0 = (n: number) => fmt0.format(n);
 /** "−$3.46" with a real minus sign. */
 export const minus = (n: number) => `−${fmt.format(Math.abs(n))}`;
 
+/** Words in a payment note that suggest it was paid work. */
+export const WORK_HINT = /session|gig|lesson|set|harmon|track|mix|perform|wedding|invoice/i;
+/** Words that suggest a personal payment: paying her back, a gift, splitting a bill. */
+export const PERSONAL_HINT = /dinner|lunch|brunch|drinks|rent|bill|gift|birthday|bday|back|split|groceries|gas|pizza|food|thanks for|tickets?|uber|lyft/i;
+
+/** The app's guess from the note. Work words win; no clue means no guess (it stays counted as work, to be safe). */
+export function guessKind(note?: string): 'work' | 'personal' | null {
+  if (!note) return null;
+  if (WORK_HINT.test(note)) return 'work';
+  if (PERSONAL_HINT.test(note)) return 'personal';
+  return null;
+}
+
+/** Guess an expense category from what she typed ("mic cable" → gear). First match wins. */
+const EXPENSE_HINTS: Array<[string, RegExp]> = [
+  ['repairs', /repair|setup|fix|restring/i],
+  ['gear', /mic|cable|string|pick|pedal|amp|guitar|bass|keyboard|piano|headphone|stand|capo|drum|interface|speaker|instrument|gear/i],
+  ['software', /splice|plugin|plug-in|vst|daw|logic|ableton|pro tools|software|subscription|adobe|canva|dropbox/i],
+  ['car', /gas|parking|toll|mileage|car wash|oil change/i],
+  ['travel', /flight|hotel|airbnb|train|bus|airfare/i],
+  ['meals', /lunch|dinner|breakfast|meal|coffee|food|snack/i],
+  ['marketing', /\bads?\b|promo|flyer|poster|instagram|tiktok|website|domain|business card|merch design/i],
+  ['fees', /\bfee|commission|booking|agent|platform/i],
+  ['contractors', /drummer|bassist|pianist|session player|backup singer|\bsub\b|paid .* to play/i],
+  ['lessons', /lesson|class|course|workshop|coaching|masterclass/i],
+  ['phone', /phone|internet|wifi|wi-fi|data plan/i],
+];
+export function guessExpense(note: string): string | null {
+  const hit = EXPENSE_HINTS.find(([, re]) => re.test(note));
+  return hit ? hit[0] : null;
+}
+
 export const earned = (p: Payment) => round(p.amount - p.fee);
 export const gigCostTotal = (p: Payment) => sum(p.gigCosts.map((c) => c.amount));
 
-/** Counted as self-employed work, so money gets set aside (unsorted ones count, to be safe). */
+/** Confirmed self-employed work, so money gets set aside. Unchecked payments don't count until she checks them. */
 export const countsAsWork = (p: Payment, sources: Source[]) =>
-  (p.status === 'work' || p.status === 'unsorted') &&
+  p.status === 'work' &&
   sources.find((s) => s.id === p.sourceId)?.taxType === 'self-employed';
+
+/** What this payment would add to the set-aside if it's work, whatever its status now. */
+export function setAsideIfWork(p: Payment): number {
+  return Math.max(0, round((earned(p) - gigCostTotal(p)) * SET_ASIDE_RATE));
+}
+
+/** Waiting on her check: what the unchecked payments would add if the app's guesses are right (no guess counts as work). */
+export function pendingSetAside(payments: Payment[]): { count: number; amount: number } {
+  const open = payments.filter((p) => p.status === 'unsorted');
+  return { count: open.length, amount: sum(open.filter((p) => guessKind(p.note) !== 'personal').map(setAsideIfWork)) };
+}
 
 export function setAsideFor(p: Payment, sources: Source[]): number {
   if (!countsAsWork(p, sources)) return 0;
@@ -64,7 +107,7 @@ export function monthSummary(payments: Payment[], sources: Source[]): MonthSumma
   return { paycheck, gigsYours, gigsSetAside, total: sum([paycheck, gigsYours, gigsSetAside]) };
 }
 
-/** How much of her gig money to keep for taxes so far this year. Expenses lower it by about the set-aside rate. */
+/** How much of her gig money to set aside for taxes so far this year. Expenses lower it by about the set-aside rate. */
 export function setAsideSoFar(payments: Payment[], sources: Source[], expenses: Expense[]): number {
   const fromGigs = PRIOR.setAside + sum(payments.map((p) => setAsideFor(p, sources)));
   return Math.max(0, round(fromGigs - sum(expenses.map((e) => e.amount)) * SET_ASIDE_RATE));
@@ -115,6 +158,16 @@ export const PLATFORM_LABEL: Record<string, string> = {
 export function shortDate(iso: string): string {
   const d = new Date(iso + 'T12:00:00');
   return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+}
+
+const ORG_WORDS = /\b(church|studio|studios|club|cafe|café|bar|grill|llc|inc|co|company|records|band|school|academy|venue|hall|center|centre|theater|theatre|productions|events|hotel|restaurant|lounge|ministries|chapel|music)\b/i;
+
+/** What to call a payer in a sentence: "Jordan" for Jordan Lee, but the whole name for "St. Francis Episcopal Church" or "Northside Studio". */
+export function shortName(name: string): string {
+  const words = name.trim().split(/\s+/);
+  if (words.length === 1) return words[0];
+  if (ORG_WORDS.test(name) || words[0].endsWith('.') || words.length > 3) return name.trim();
+  return words[0];
 }
 
 export function initials(name: string): string {

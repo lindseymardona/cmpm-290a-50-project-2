@@ -33,7 +33,7 @@ export function Receipt({ p }: { p: Payment }) {
             <span className="body-strong">Yours after taxes</span>
             <strong className="headline sp-num">{money(p.amount)}</strong>
           </div>
-          <span className="caption em-muted">Your employer already took taxes out of this paycheck, so nothing extra is set aside.</span>
+          <span className="caption em-muted">{p.sourceId === 'bar' ? 'Your employer already took taxes out of this paycheck, so nothing extra is set aside.' : 'Taxes were already taken out, so nothing extra is set aside.'}</span>
         </div>
       </section>
     );

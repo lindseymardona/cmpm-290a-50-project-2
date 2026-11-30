@@ -61,11 +61,16 @@ button { font: inherit; }
 
 /* Forms */
 .em-fieldset { border: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); }
+.em-fieldset > legend { padding: 0; margin-bottom: var(--space-2); }
 .em-bigbox { height: 64px; }
 .em-bigbox input { font-size: 28px; font-weight: 700; }
 .em-bigbox .sp-field__prefix { font-size: 28px; }
-.em-catbtn { min-height: 52px; justify-content: center; }
-.em-photo { flex-direction: row; align-items: center; gap: var(--space-3); width: 100%; border: 1.5px dashed var(--border-control); cursor: pointer; color: var(--ink); }
+.em-catbtn { min-height: 52px; justify-content: center; padding: 10px 12px; }
+.em-catmore { display: flex; flex-wrap: wrap; gap: 8px; }
+.em-catlabel { font-size: 14px; line-height: 19px; font-weight: 600; color: var(--ink); }
+.em-cattax { font-size: 12px; line-height: 16px; color: var(--ink-muted); }
+.em-photo { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; width: 100%; min-height: 140px; padding: var(--space-4); border: 1.25px dashed var(--border-control); border-radius: var(--radius-lg); background: var(--bg); color: var(--ink-muted); cursor: pointer; font: inherit; text-align: center; }
+.em-photo .body-strong { color: var(--ink); margin-top: 6px; }
 
 /* Bottom nav and + button (positions come from components.css) */
 .em-fab { cursor: pointer; z-index: 5; }
@@ -85,7 +90,7 @@ button { font: inherit; }
 .em-toast__inner { display: flex; align-items: center; gap: var(--space-2); background: var(--ink); color: var(--bg); padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); box-shadow: var(--shadow-float); font-size: 14px; line-height: 20px; font-weight: 500; }
 
 /* Needs a look: a to-do, so it reads as an action */
-.em-needs { background: var(--review-soft); border: 1.5px solid var(--review-edge); color: var(--ink); gap: var(--space-3); }
+.em-needs { background: var(--review-faint); border: 1.5px dashed var(--review-edge); color: var(--ink); gap: var(--space-3); }
 .em-needlist { display: flex; flex-direction: column; gap: 6px; }
 .em-needrow { display: flex; align-items: center; gap: var(--space-3); min-height: 56px; padding: 8px 12px; background: var(--bg); border-radius: var(--radius-md); color: var(--ink); text-decoration: none; }
 .em-needrow:hover { box-shadow: inset 0 0 0 1.5px var(--review-edge); }
@@ -94,10 +99,10 @@ button { font: inherit; }
 .em-newtag { display: inline-block; margin-left: 4px; padding: 1px 7px; border-radius: var(--radius-pill); background: var(--action); color: var(--bg); font-size: 11px; line-height: 16px; font-weight: 700; vertical-align: 2px; }
 .sp-chip:has(.em-chipcount) { display: inline-flex; align-items: center; gap: 8px; padding-right: 8px; }
 .em-chipcount { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; min-width: 20px; height: 20px; padding: 0 6px; border-radius: var(--radius-pill); background: var(--review-edge); color: var(--bg); font-size: 12px; line-height: 1; font-weight: 700; font-variant-numeric: tabular-nums; }
-.em-needsbanner { display: flex; align-items: center; gap: var(--space-3); padding: 8px 8px 8px 12px; border-radius: var(--radius-md); background: var(--review-soft); border: 1.5px solid var(--review-edge); }
+.em-needsbanner { display: flex; align-items: center; gap: var(--space-3); padding: 8px 8px 8px 12px; border-radius: var(--radius-md); background: var(--review-faint); border: 1.5px dashed var(--review-edge); }
 .em-needsbanner .em-chipcount { margin-left: 0; }
 .em-smallbtn { min-height: 44px; padding: 0 18px; }
-.em-sortcard { gap: var(--space-3); border: 1.5px solid var(--review-edge); }
+.em-sortcard { gap: var(--space-3); background: var(--review-faint); border: 1.5px dashed var(--review-edge); color: var(--ink); }
 .em-sorthead { display: flex; align-items: center; gap: var(--space-3); }
 .em-review { color: var(--review); font-weight: 600; }
 .em-split > .em-whats { flex: 1; }
@@ -114,10 +119,117 @@ button { font: inherit; }
 .em-covered { display: inline-flex; align-items: center; gap: 6px; color: var(--yours); font-size: 15px; font-weight: 600; }
 /* Year-end: which source needs money kept aside */
 .em-taxtable td { vertical-align: middle; }
-.em-taxtable td:first-child { display: flex; flex-direction: column; gap: 2px; }
+.em-taxtable tbody td:first-child { display: flex; flex-direction: column; gap: 2px; }
 .em-srcname { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; }
 .em-dot { display: inline-block; width: 10px; height: 10px; border-radius: 3px; flex: none; }
 .em-dot--none { background: var(--surface); box-shadow: inset 0 0 0 1.5px var(--border-control); }
 .em-taxpill { display: inline-block; padding: 3px 10px; border-radius: var(--radius-pill); background: var(--tax-soft); color: var(--tax); font-weight: 700; font-size: 14px; white-space: nowrap; }
 .em-taxnote { color: var(--ink-muted); font-size: 14px; }
 .em-taxline { color: var(--tax); font-weight: 700; }
+/* Phones don't show a scroll bar, so the frame doesn't either. Wheel, trackpad, touch and keyboard scrolling still work. */
+.em-scroll { scrollbar-width: none; }
+.em-scroll::-webkit-scrollbar { display: none; }
+.em-textlink { border: none; background: none; padding: 0; min-height: 32px; font: inherit; font-size: 13px; font-weight: 600; color: var(--ink-muted); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; white-space: nowrap; }
+.em-textlink.is-on { color: var(--ink); }
+/* Sort card buttons: soft plum, same family as "Sort it", so opening the card doesn't jump in contrast */
+.em-softbtn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 0 16px; border-radius: var(--radius-md); border: 1.5px solid var(--action-soft-edge); background: var(--bg); color: var(--action); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
+.em-softbtn--filled { background: var(--action-soft); }
+@media (hover: hover) {
+  .em-softbtn:hover { background: var(--action-soft); }
+  .em-softbtn--filled:hover { background: var(--action-soft-hover); }
+}
+.em-reveal { display: flex; flex-direction: column; gap: var(--space-3); animation: em-reveal 160ms ease-out; }
+@keyframes em-reveal { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .em-reveal { animation: none; } }
+.em-guess { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; }
+a.em-softbtn { text-decoration: none; }
+.em-pending { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 40px; padding: 8px 12px; border-radius: var(--radius-md); background: var(--review-faint); color: var(--review); font-size: 14px; line-height: 20px; text-decoration: none; }
+.em-pending strong { font-weight: 700; }
+.em-logo { display: inline-flex; align-items: center; gap: 8px; font-family: Nunito, var(--font-sans); font-weight: 800; font-size: 20px; letter-spacing: -0.01em; color: var(--ink); }
+.em-autotag { display: inline-flex; align-items: center; gap: 4px; margin-top: 2px; font-size: 12px; line-height: 16px; font-weight: 600; color: var(--yours); }
+.em-autonote { display: inline-flex; align-items: flex-start; gap: 6px; margin-top: 4px; padding: 8px 10px; border-radius: var(--radius-md); background: var(--yours-soft); color: var(--yours); font-size: 13px; line-height: 18px; font-weight: 600; }
+.em-autonote svg { flex: none; margin-top: 1px; }
+/* Needs a look, quieter: a faint peach wash with the dashed edge doing the signalling */
+:root { --review-faint: color-mix(in srgb, var(--review-soft) 45%, var(--bg)); --personal-soft: #e3ecfb; --personal-ink: #2f5596; }
+.em-needpeople { display: flex; align-items: center; gap: 10px; }
+.em-avatars { display: inline-flex; }
+.em-avatars .sp-listrow__avatar { width: 32px; height: 32px; font-size: 12px; border: 2px solid var(--bg); margin-left: -8px; }
+.em-avatars .sp-listrow__avatar:first-child { margin-left: 0; }
+.em-needs .em-needsgo { width: 100%; text-decoration: none; }
+a.em-sorthead { color: var(--ink); text-decoration: none; border-radius: var(--radius-md); }
+/* Guess pills: each guess gets its own soft color instead of grey */
+.em-guesspill { display: inline-flex; align-items: center; gap: 5px; padding: 2px 10px 2px 8px; border-radius: var(--radius-pill); font-size: 12px; line-height: 18px; font-weight: 700; }
+.em-guesspill--personal { background: var(--personal-soft); color: var(--personal-ink); }
+.em-guesspill--work { background: var(--yours-soft); color: var(--yours); }
+.em-guesspill--unsure { background: var(--bg); color: var(--review); box-shadow: inset 0 0 0 1.5px var(--review-edge); }
+/* "Personal" status badges match the guess pill */
+.sp-badge--personal { background: var(--personal-soft); color: var(--personal-ink); }
+.em-badge-unsure { background: var(--surface-personal); color: var(--ink-muted); }
+.em-tabicon { position: relative; display: inline-flex; }
+.em-tabbadge { position: absolute; top: -7px; right: -15px; min-width: 18px; height: 18px; padding: 0 5px; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; border-radius: var(--radius-pill); background: var(--review-edge); color: var(--bg); font-size: 11px; line-height: 1; font-weight: 700; font-variant-numeric: tabular-nums; box-shadow: 0 0 0 2px var(--bg); }
+.em-chipcheck { display: inline-flex; align-items: center; gap: 6px; }
+/* Filter chips: one row that scrolls sideways; the edge fade hints there is more */
+.em-chiprow { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin: 0 -20px; padding: 2px 20px; mask-image: linear-gradient(to right, transparent 0, #000 16px, #000 calc(100% - 28px), transparent 100%); }
+.em-chiprow::-webkit-scrollbar { display: none; }
+.em-chiprow > .sp-chip { flex: none; white-space: nowrap; }
+/* Brand bar on the tab screens: sticky, separate from each page's own title */
+.em-appbar { position: sticky; top: 0; z-index: 4; display: flex; align-items: center; height: 52px; padding: 0 20px; background: var(--bg); transition: box-shadow 160ms ease; }
+.em-appbar.is-scrolled { box-shadow: 0 1px 0 var(--border), 0 6px 14px -8px rgba(42, 33, 48, 0.22); }
+.em-appbar + .em-screen { padding-top: var(--space-3); }
+@media (prefers-reduced-motion: reduce) { .em-appbar { transition: none; } }
+/* A suggested category: chosen, but marked as the app's guess (dashed edge + tag) until she taps */
+.em-catbtn.is-suggested { position: relative; border-color: transparent; background: var(--action-soft); }
+/* Drawn dashes: longer and more spaced than a browser's dashed border, in a mid plum so they read as "not chosen yet" */
+.em-catbtn.is-suggested::after, .sp-chip.is-suggested::after { content: ''; position: absolute; inset: -1.5px; pointer-events: none; background: var(--suggest-edge); -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'%3E%3Crect x='1' y='1' style='width:calc(100%25 - 2px);height:calc(100%25 - 2px)' rx='11' ry='11' fill='none' stroke='black' stroke-width='1.75' stroke-dasharray='5 3.5'/%3E%3C/svg%3E") center / 100% 100% no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'%3E%3Crect x='1' y='1' style='width:calc(100%25 - 2px);height:calc(100%25 - 2px)' rx='11' ry='11' fill='none' stroke='black' stroke-width='1.75' stroke-dasharray='5 3.5'/%3E%3C/svg%3E") center / 100% 100% no-repeat; }
+.em-catbtn.is-suggested .em-catlabel, .em-catbtn.is-suggested svg { color: var(--action); }
+/* Her own pick: solid plum with a check, so it can't be mistaken for a suggestion */
+.em-catbtn.is-picked, .em-catbtn.is-picked[aria-checked="true"] { background: var(--action); border: 1.5px solid var(--action); }
+.em-catbtn.is-picked .em-catlabel, .em-catbtn.is-picked svg { color: var(--on-action); }
+.sp-chip.is-suggested { position: relative; border-color: transparent; background: var(--action-soft); color: var(--action); font-weight: 600; }
+.sp-chip.is-suggested::after { -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'%3E%3Crect x='1' y='1' style='width:calc(100%25 - 2px);height:calc(100%25 - 2px)' rx='17' ry='17' fill='none' stroke='black' stroke-width='1.75' stroke-dasharray='5 3.5'/%3E%3C/svg%3E"); mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'%3E%3Crect x='1' y='1' style='width:calc(100%25 - 2px);height:calc(100%25 - 2px)' rx='17' ry='17' fill='none' stroke='black' stroke-width='1.75' stroke-dasharray='5 3.5'/%3E%3C/svg%3E"); }
+.em-suggest { display: inline-flex; align-items: center; margin-left: 6px; padding: 1px 7px; border-radius: var(--radius-pill); background: var(--bg); color: var(--action); font-size: 11px; line-height: 15px; font-weight: 700; box-shadow: inset 0 0 0 1px var(--action-soft-edge); }
+.em-catbtn { flex-direction: row; gap: 6px; }
+.em-catwide { width: 100%; }
+.em-hint { font-size: 13px; line-height: 18px; color: var(--ink); background: var(--bg); border-radius: var(--radius-md); padding: 8px 10px; }
+.em-moneyline { font-size: 14px; line-height: 20px; color: var(--ink); }
+.em-moneyline strong { font-weight: 700; }
+.em-yours { color: var(--yours); }
+.em-taxamt { color: var(--tax); }
+.em-noteword { background: none; color: var(--ink); font-weight: 700; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 2px; }
+.em-noteword--work { text-decoration-color: var(--yours); }
+.em-noteword--personal { text-decoration-color: var(--personal-ink); }
+/* Source / month pickers: pill buttons that open a bottom sheet */
+.em-pickers { display: flex; gap: 8px; }
+.em-picker { flex: 1 1 0; min-width: 0; display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 10px 0 12px; border-radius: var(--radius-pill); border: 1.5px solid var(--border-control); background: var(--bg); color: var(--ink); font: inherit; font-size: 14px; cursor: pointer; }
+.em-picker strong { font-weight: 600; }
+.em-picker__chev { display: inline-flex; transform: rotate(90deg); margin-left: 2px; color: var(--ink-muted); }
+.em-sheetlist { display: flex; flex-direction: column; }
+.em-sheetrow { display: flex; align-items: center; justify-content: space-between; min-height: 52px; padding: 0 4px; border: none; border-top: 1px solid var(--border); background: none; font: inherit; font-size: 16px; color: var(--ink); text-align: left; cursor: pointer; }
+.em-sheetrow:first-child { border-top: none; }
+.em-sheetrow[aria-checked="true"] { font-weight: 700; color: var(--action); }
+.em-picker__icon { display: inline-flex; color: var(--ink-muted); flex: none; }
+.em-picker__value { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; }
+.em-picker__chev { flex: none; }
+/* Month range grid */
+.em-monthgrid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.em-month { min-height: 44px; border-radius: var(--radius-md); border: 1.5px solid var(--border); background: var(--bg); color: var(--ink); font: inherit; font-size: 15px; font-weight: 500; cursor: pointer; }
+.em-month.is-in { background: var(--action-soft); border-color: var(--action-soft-edge); color: var(--action); }
+.em-month.is-end { background: var(--action); border-color: var(--action); color: var(--on-action); font-weight: 700; }
+.em-month:disabled { color: var(--border-control); border-style: dashed; cursor: not-allowed; }
+/* Day-range calendar */
+.em-calhead { display: flex; align-items: center; justify-content: space-between; }
+.em-calhead .em-iconbtn:disabled { opacity: 0.3; cursor: default; }
+.em-cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); row-gap: 4px; }
+.em-calwd { text-align: center; font-size: 12px; font-weight: 600; color: var(--ink-muted); padding-bottom: 4px; }
+.em-calcell { display: flex; justify-content: center; }
+.em-calcell.is-in { background: var(--action-soft); }
+.em-calcell.is-start { border-radius: 999px 0 0 999px; }
+.em-calcell.is-stop { border-radius: 0 999px 999px 0; }
+.em-calcell.is-start.is-stop { border-radius: 999px; }
+.em-calday { width: 40px; height: 40px; border: none; border-radius: 999px; background: none; color: var(--ink); font: inherit; font-size: 15px; cursor: pointer; }
+.em-calday.is-today { box-shadow: inset 0 0 0 1.5px var(--action-soft-edge); }
+.em-calday.is-end { background: var(--action); color: var(--on-action); font-weight: 700; }
+.em-calday:disabled { color: var(--border-control); cursor: default; }
+.em-datehead > * { white-space: nowrap; }
+.em-presets { display: flex; gap: 4px; }
+.em-presets > .sp-chip { flex: 1 1 auto; min-width: 0; padding: 0 6px; white-space: nowrap; letter-spacing: -0.1px; }

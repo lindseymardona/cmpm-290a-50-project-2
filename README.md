@@ -13,20 +13,22 @@ npm run dev      # http://localhost:5173
 npm run build    # static build in dist/ (works on any static host)
 ```
 
+**Live link:** pushing to `main` builds and publishes the app to GitHub Pages (`.github/workflows/deploy.yml`). One-time setup: repo **Settings → Pages → Source: GitHub Actions**.
+
 ## The two flows
 
 Anything not sorted yet lives in **Needs a look** and counts as work until it’s sorted, so money is set aside to be safe. That includes brand-new payments.
 
 1. **A new payment comes in → see how much is yours.**
-   Home’s Needs a look card shows “Jordan Lee · New · $85.00.” Tap it, answer up to three quick questions (what was it for, were taxes taken out, how often), and see the split: fee, set aside for taxes, and **Yours after taxes**. Optionally log a gig cost (parking, gas).
+   Home’s Needs a look card shows “Jordan Lee · New · $85.00.” Tap it: the payment page asks “What was this for?” (Work is pre-selected from the note) with the split right below, updating live as she picks. Work shows the PayPal fee, $20.39 set aside for taxes, and **$61.15 yours after taxes**; Personal shows all $85 as hers. Then “Sort future payments from Jordan this way too?” Optionally log a gig cost (parking, gas).
 2. **Sort what needs a look.**
-   Home → “Sort all” → each payment is a card you can sort in two taps. For Jess’s $40 “dinner,” pick **Personal, not work**, then whether future payments from Jess get treated the same way. The set-aside drops by $10 and the card leaves the list.
+   Home → **Sort 3 payments**. The app guesses work or personal from each note. Jess’s $40 “dinner” is guessed personal, which is right: **Looks right**. Marcus’s $60 “thanks for saturday!” is also guessed personal, but it was a gig: **Change** opens the payment page, she picks Paid for my work, and the split updates to $15.00 set aside for taxes.
 
 Also working: Activity (search and filters), expense entry (Other requires a note), income entry, source detail with a searchable client list, tax setup (how to cover gig taxes), year-end summary, and a PayPal → bank transfer check that avoids double-counting.
 
 ## Demo controls
 
-**You → Prototype demo** can resend the Jordan payment, simulate a PayPal transfer, or reset everything for the next tester. Data is saved in the browser (localStorage key `earmark-demo-v3`).
+**You → Prototype demo** can resend the Jordan payment, have Jordan pay again (sorted automatically once you said Yes for Jordan), simulate a PayPal transfer, or reset everything for the next tester. Data is saved in the browser (localStorage key `earmark-demo-v4`).
 
 ## Design system
 
@@ -42,7 +44,7 @@ Colors, type, spacing and components come from the Earmark mini design system (M
 | `src/data/` | Types, demo data, and the zustand store (all actions) |
 | `src/lib/money.ts` | Set-aside math and formatting |
 | `src/components/` | Shared UI: top bar, rows, badges, progress and stacked bars, receipt |
-| `src/screens/` | Home, Activity, PaymentDetail, Intake, You (+ source detail, tax setup, year summary), Add (income, expense, transfer check) |
+| `src/screens/` | Home, Activity, PaymentDetail (with the sort card), You (+ source detail, tax setup, year summary), Add (income, expense, transfer check) |
 
 ## Notes
 

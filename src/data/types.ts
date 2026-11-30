@@ -51,6 +51,8 @@ export interface Payment {
   status: Status;
   /** Just arrived from a new payer and not opened yet. Opening it starts the intake questions. */
   isNew?: boolean;
+  /** Sorted by a rule she set ("Sort future payments from them this way"), so it never needed a look. */
+  auto?: boolean;
   /** She answered "Not sure": counted as work, listed in the year-end summary to check before filing. */
   unsure?: boolean;
   gigCosts: GigCost[];

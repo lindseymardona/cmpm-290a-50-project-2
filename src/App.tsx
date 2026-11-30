@@ -5,7 +5,6 @@ import { Icon, TabBar, Toast } from './components/ui';
 import Activity from './screens/Activity';
 import { AddIncome, ExpenseEntry, TransferCheck } from './screens/Add';
 import Home from './screens/Home';
-import Intake from './screens/Intake';
 import PaymentDetail from './screens/PaymentDetail';
 import You, { SourceDetail, TaxSetup, YearSummary } from './screens/You';
 
@@ -77,7 +76,6 @@ export default function App() {
             <Route path="/" element={<Home />} />
             <Route path="/activity" element={<Activity />} />
             <Route path="/payment/:id" element={<PaymentDetail />} />
-            <Route path="/intake/:paymentId" element={<Intake />} />
             <Route path="/you" element={<You />} />
             <Route path="/you/sources/:sourceId" element={<SourceDetail />} />
             <Route path="/you/tax-setup" element={<TaxSetup />} />

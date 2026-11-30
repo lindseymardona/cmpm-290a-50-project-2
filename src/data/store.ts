@@ -5,12 +5,6 @@ import { CLIENTS, EXPENSES, JORDAN_PAYMENT, PAYMENTS, SOURCES, TODAY, transferEv
 import type { Client, CoverPlan, Expense, ExpenseCategory, GigCost, IncomingEvent, Payment, Source, Status } from './types';
 import { earned, newId, round, setAsideFor, sum } from '../lib/money';
 
-export interface IntakeAnswers {
-  kind: 'work' | 'personal' | 'not-sure';
-  withheld: boolean;
-  frequency?: Client['frequency'];
-}
-
 interface State {
   sources: Source[];
   clients: Client[];
@@ -23,19 +17,23 @@ interface State {
 
   showToast: (msg: string) => void;
   clearToast: () => void;
-  /** Answer the intake questions. "Not sure" files it as work, flagged for the year-end check. */
-  completeIntake: (paymentId: string, answers: IntakeAnswers) => void;
-  /** She closed intake early: it stays in Needs a look, counted as work. */
-  skipIntake: (paymentId: string) => void;
+  /** She opened a new payment, so it loses its New tag (it stays in Needs a look until sorted). */
+  markSeen: (paymentId: string) => void;
+  /** "Not sure": filed as work, flagged for the year-end check. */
+  markUnsure: (paymentId: string) => void;
+  /** Taxes were already taken out (rare for gigs): nothing to set aside. */
+  markWithheld: (paymentId: string) => void;
   addGigCost: (paymentId: string, cost: Omit<GigCost, 'id'>) => void;
   removeGigCost: (paymentId: string, costId: string) => void;
   /** Sort a payment from Needs a look. Returns how much moved out of the set-aside. */
   resolvePayment: (paymentId: string, kind: 'work' | 'personal', rememberClient: boolean) => number;
-  /** Returns `payment:<id>` for a known payer (split right away) or `intake:<id>` for a new one. */
-  addIncome: (name: string, platform: Payment['platform'], amount: number, note?: string) => string;
+  /** Returns the new payment's id. Known payers are split right away; new ones land in Needs a look. */
+  addIncome: (name: string, platform: Payment['platform'], amount: number, note?: string) => { id: string; known: boolean };
   addExpense: (amount: number, category: ExpenseCategory, note?: string) => void;
   setCoverPlan: (plan: CoverPlan) => void;
   simulateJordan: () => void;
+  /** Jordan pays again: auto-sorted if she said Yes for Jordan, otherwise it lands in Needs a look. */
+  simulateRepeat: () => void;
   simulateTransfer: () => void;
   resolveTransfer: (eventId: string, alreadyCounted: boolean) => void;
   resetDemo: () => void;
@@ -59,23 +57,13 @@ export const useStore = create<State>()(
       showToast: (msg) => set({ toast: msg }),
       clearToast: () => set({ toast: null }),
 
-      completeIntake: (paymentId, answers) => {
-        const p = get().payments.find((x) => x.id === paymentId);
-        if (!p) return;
-        if (answers.kind === 'not-sure') {
-          set({ payments: get().payments.map((x) => (x.id === paymentId ? { ...x, status: 'work', sourceId: 'music', unsure: true, isNew: false } : x)) });
-          return;
-        }
-        const status: Status = answers.kind === 'personal' ? 'personal' : answers.withheld ? 'paycheck' : 'work';
-        const sourceId = answers.kind === 'personal' ? 'personal' : answers.withheld ? 'bar' : 'music';
-        const client: Client = { id: newId('c'), name: p.name, platform: p.platform, sourceId, frequency: answers.frequency };
-        set({
-          clients: [...get().clients, client],
-          payments: get().payments.map((x) => (x.id === paymentId ? { ...x, status, sourceId, clientId: client.id, isNew: false } : x)),
-        });
-      },
+      markSeen: (paymentId) => set({ payments: get().payments.map((x) => (x.id === paymentId ? { ...x, isNew: false } : x)) }),
 
-      skipIntake: (paymentId) => set({ payments: get().payments.map((x) => (x.id === paymentId ? { ...x, isNew: false } : x)) }),
+      markUnsure: (paymentId) =>
+        set({ payments: get().payments.map((x) => (x.id === paymentId ? { ...x, status: 'work', sourceId: 'music', unsure: true, isNew: false } : x)) }),
+
+      markWithheld: (paymentId) =>
+        set({ payments: get().payments.map((x) => (x.id === paymentId ? { ...x, status: 'paycheck', unsure: false, isNew: false } : x)) }),
 
       addGigCost: (paymentId, cost) =>
         set({
@@ -92,7 +80,7 @@ export const useStore = create<State>()(
         const p = payments.find((x) => x.id === paymentId);
         if (!p) return 0;
         const before = setAsideFor(p, sources);
-        const updated: Payment = { ...p, status: kind, sourceId: kind === 'personal' ? 'personal' : 'music', isNew: false, unsure: false };
+        const updated: Payment = { ...p, status: kind, sourceId: kind === 'personal' ? 'personal' : 'music', isNew: false, unsure: false, auto: false };
         const after = setAsideFor(updated, sources);
         let nextClients = clients;
         if (rememberClient && !p.clientId) {
@@ -110,11 +98,11 @@ export const useStore = create<State>()(
         if (known) {
           const source = get().sources.find((s) => s.id === known.sourceId)!;
           const status: Status = source.taxType === 'paycheck' ? 'paycheck' : source.taxType === 'personal' ? 'personal' : 'work';
-          set({ payments: [{ ...base, name: known.name, clientId: known.id, sourceId: known.sourceId, status }, ...get().payments] });
-          return `payment:${base.id}`;
+          set({ payments: [{ ...base, name: known.name, clientId: known.id, sourceId: known.sourceId, status, auto: true }, ...get().payments] });
+          return { id: base.id, known: true };
         }
         set({ payments: [{ ...base, name: name.trim(), sourceId: 'music', status: 'unsorted', isNew: true }, ...get().payments] });
-        return `intake:${base.id}`;
+        return { id: base.id, known: false };
       },
 
       addExpense: (amount, category, note) =>
@@ -128,6 +116,17 @@ export const useStore = create<State>()(
           payments: [JORDAN_PAYMENT, ...get().payments.filter((p) => p.id !== JORDAN_PAYMENT.id)],
           clients: get().clients.filter((c) => c.name !== JORDAN_PAYMENT.name),
         }),
+
+      simulateRepeat: () => {
+        const { clients, sources, payments } = get();
+        const c = clients.find((x) => x.name === JORDAN_PAYMENT.name);
+        const base = { ...JORDAN_PAYMENT, id: newId('p'), date: TODAY, note: 'thanks for session #2!', gigCosts: [], isNew: true };
+        if (c) {
+          const t = sources.find((x) => x.id === c.sourceId)?.taxType;
+          const status: Status = t === 'personal' ? 'personal' : t === 'paycheck' ? 'paycheck' : 'work';
+          set({ payments: [{ ...base, clientId: c.id, sourceId: c.sourceId, status, auto: true }, ...payments] });
+        } else set({ payments: [{ ...base, status: 'unsorted' }, ...payments] });
+      },
 
       simulateTransfer: () => {
         const paypal = get()
@@ -146,6 +145,6 @@ export const useStore = create<State>()(
 
       resetDemo: () => set({ ...initial() }),
     }),
-    { name: 'earmark-demo-v3', partialize: (s) => ({ ...s, toast: null }) },
+    { name: 'earmark-demo-v9', partialize: (s) => ({ ...s, toast: null }) },
   ),
 );
