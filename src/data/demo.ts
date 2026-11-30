@@ -63,7 +63,7 @@ export const PAYMENTS: Payment[] = [
 
 /** Work expenses logged earlier in the year ($140 in all). */
 export const EXPENSES: Expense[] = [
-  { id: 'x1', amount: 24.99, category: 'gear', date: '2026-10-12', note: 'Mic cable' },
+  { id: 'x1', amount: 24.99, category: 'gear', date: '2026-11-12', note: 'Mic cable' },
   { id: 'x2', amount: 18.5, category: 'gear', date: '2026-09-03', note: 'Guitar strings' },
   { id: 'x3', amount: 22.55, category: 'car', date: '2026-08-15', note: 'Gas to Riverside gig' },
   { id: 'x4', amount: 39.96, category: 'software', date: '2026-06-30', note: 'Splice, 4 months' },

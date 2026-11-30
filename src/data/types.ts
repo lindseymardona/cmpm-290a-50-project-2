@@ -58,7 +58,8 @@ export interface Payment {
   gigCosts: GigCost[];
 }
 
-export type ExpenseCategory = 'gear' | 'software' | 'travel' | 'other';
+/** Each one maps to a Schedule C expense line (see EXPENSE_TAX_LINE). */
+export type ExpenseCategory = 'gear' | 'software' | 'car' | 'travel' | 'meals' | 'marketing' | 'fees' | 'contractors' | 'lessons' | 'phone' | 'repairs' | 'other';
 
 export interface Expense {
   id: string;

@@ -36,6 +36,13 @@ export const WORK_HINT = /session|gig|lesson|set|harmon|track|mix|perform|weddin
 export const PERSONAL_HINT = /dinner|lunch|brunch|drinks|rent|bill|gift|birthday|bday|back|split|groceries|gas|pizza|food|thanks for|tickets?|uber|lyft/i;
 
 /** The app's guess from the note. Work words win; no clue means no guess (it stays counted as work, to be safe). */
+/** The word in the note that the guess came from, so she can judge how solid it is. */
+export function guessWord(note?: string): string | null {
+  if (!note) return null;
+  const m = note.match(WORK_HINT) ?? note.match(PERSONAL_HINT);
+  return m ? m[0].toLowerCase() : null;
+}
+
 export function guessKind(note?: string): 'work' | 'personal' | null {
   if (!note) return null;
   if (WORK_HINT.test(note)) return 'work';

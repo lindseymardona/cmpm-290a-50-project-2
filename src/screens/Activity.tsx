@@ -6,23 +6,32 @@ import { shortDate } from '../lib/money';
 import { ExpenseRow, Icon, PaymentRow, PickerButton, PickerSheet } from '../components/ui';
 import { NeedsBanner, SortCard } from '../components/Needs';
 
-type DateRange = { from: string; to: string }; // ISO dates, inclusive
+type Preset = 'month' | '3mo' | 'year' | 'custom';
+type DateRange = { preset: Preset; from: string; to: string }; // ISO dates, inclusive
 const TODAY_ISO = '2026-11-30'; // the demo's "today"
 const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const iso = (y: number, m: number, d: number) => `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
 const fmt = (d: string) => new Date(d + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 
-function rangeLabel(r: DateRange | null): string {
-  if (!r) return 'All of 2026';
+const PRESETS: Array<{ preset: Exclude<Preset, 'custom'>; label: string; from: string }> = [
+  { preset: 'month', label: 'This month', from: '2026-11-01' },
+  { preset: '3mo', label: 'Last 3 months', from: '2026-09-01' },
+  { preset: 'year', label: 'This year', from: '2026-01-01' },
+];
+const THIS_MONTH: DateRange = { preset: 'month', from: '2026-11-01', to: TODAY_ISO };
+
+function rangeLabel(r: DateRange): string {
+  const p = PRESETS.find((x) => x.preset === r.preset);
+  if (p) return p.label;
   return r.from === r.to ? fmt(r.from) : `${fmt(r.from)} – ${fmt(r.to)}`;
 }
 
-/** A small calendar: tap the first day, then the last. Quick picks cover the usual ranges. */
-function DateRangeSheet({ value, onApply, onClose }: { value: DateRange | null; onApply: (r: DateRange | null) => void; onClose: () => void }) {
-  const [draft, setDraft] = useState<DateRange | null>(value);
-  const [waitingForEnd, setWaitingForEnd] = useState(false);
-  const start = value ? new Date(value.to + 'T12:00:00') : new Date(TODAY_ISO + 'T12:00:00');
-  const [view, setView] = useState({ y: start.getFullYear(), m: start.getMonth() });
+/** Quick picks for the usual ranges; tapping days on the calendar switches to Custom. */
+function DateRangeSheet({ value, onApply, onClose }: { value: DateRange; onApply: (r: DateRange) => void; onClose: () => void }) {
+  const [draft, setDraft] = useState<DateRange>(value);
+  const [step, setStep] = useState<'start' | 'end' | null>(null); // which day the next tap sets
+  const end = new Date(value.to + 'T12:00:00');
+  const [view, setView] = useState({ y: end.getFullYear(), m: end.getMonth() });
   const first = new Date(view.y, view.m, 1).getDay();
   const days = new Date(view.y, view.m + 1, 0).getDate();
   const cells = [...Array(first).fill(null), ...Array.from({ length: days }, (_, i) => i + 1)];
@@ -30,48 +39,47 @@ function DateRangeSheet({ value, onApply, onClose }: { value: DateRange | null; 
   const canNext = iso(view.y, view.m + 1, 1) <= TODAY_ISO;
 
   const tap = (d: string) => {
-    if (!draft || !waitingForEnd) {
-      setDraft({ from: d, to: d });
-      setWaitingForEnd(true);
+    if (step !== 'end') {
+      setDraft({ preset: 'custom', from: d, to: d });
+      setStep('end');
     } else {
-      setDraft(d < draft.from ? { from: d, to: draft.from } : { from: draft.from, to: d });
-      setWaitingForEnd(false);
+      setDraft(d < draft.from ? { preset: 'custom', from: d, to: draft.from } : { preset: 'custom', from: draft.from, to: d });
+      setStep(null);
     }
   };
-  const presets: Array<[string, DateRange | null]> = [
-    ['This month', { from: '2026-11-01', to: TODAY_ISO }],
-    ['Last 30 days', { from: '2026-10-31', to: TODAY_ISO }],
-    ['All of 2026', null],
-  ];
-  const same = (a: DateRange | null, b: DateRange | null) => (a === null ? b === null : b !== null && a.from === b.from && a.to === b.to);
+  const status = step === 'start' ? 'Tap a start day' : step === 'end' ? `${fmt(draft.from)} – tap an end` : draft.from === draft.to ? fmt(draft.from) : `${fmt(draft.from)} – ${fmt(draft.to)}`;
 
   return (
     <div className="em-scrim" onClick={onClose}>
       <div className="em-sheet" role="dialog" aria-modal="true" aria-label="Dates" onClick={(e) => e.stopPropagation()}>
         <span className="em-grabber" aria-hidden="true" />
-        <div className="em-split" style={{ alignItems: 'baseline' }}>
+        <div className="em-split em-datehead">
           <h2 className="title" style={{ margin: '4px 0 0' }}>
             Dates
           </h2>
           <span className="body-strong" style={{ color: 'var(--action)' }}>
-            {waitingForEnd ? `${fmt(draft!.from)} – pick an end` : rangeLabel(draft)}
+            {status}
           </span>
         </div>
-        <div className="em-pickers">
-          {presets.map(([label, r]) => (
+        <div className="em-presets">
+          {PRESETS.map((p) => (
             <button
-              key={label}
+              key={p.preset}
               type="button"
               className="sp-chip"
-              aria-pressed={same(draft, r)}
+              aria-pressed={draft.preset === p.preset}
               onClick={() => {
-                setDraft(r);
-                setWaitingForEnd(false);
+                setDraft({ preset: p.preset, from: p.from, to: TODAY_ISO });
+                setStep(null);
+                setView({ y: 2026, m: 10 });
               }}
             >
-              {label}
+              {p.label}
             </button>
           ))}
+          <button type="button" className="sp-chip" aria-pressed={draft.preset === 'custom'} onClick={() => { setDraft({ ...draft, preset: 'custom' }); setStep('start'); }}>
+            Custom
+          </button>
         </div>
         <div className="em-calhead">
           <button type="button" className="em-iconbtn" aria-label="Previous month" disabled={!canPrev} onClick={() => setView(view.m === 0 ? { y: view.y - 1, m: 11 } : { y: view.y, m: view.m - 1 })}>
@@ -94,16 +102,16 @@ function DateRangeSheet({ value, onApply, onClose }: { value: DateRange | null; 
             if (d === null) return <span key={`b${i}`} />;
             const day = iso(view.y, view.m, d);
             const future = day > TODAY_ISO;
-            const on = draft && day >= draft.from && day <= draft.to;
-            const isStart = draft && day === draft.from;
-            const isEnd = draft && day === draft.to;
+            const on = day >= draft.from && day <= draft.to;
+            const isStart = day === draft.from;
+            const isEnd = day === draft.to;
             return (
               <span key={day} className={`em-calcell ${on ? 'is-in' : ''} ${isStart ? 'is-start' : ''} ${isEnd ? 'is-stop' : ''}`}>
                 <button
                   type="button"
                   className={`em-calday ${isStart || isEnd ? 'is-end' : ''} ${day === TODAY_ISO ? 'is-today' : ''}`}
                   disabled={future}
-                  aria-pressed={!!on}
+                  aria-pressed={on}
                   aria-label={fmt(day)}
                   onClick={() => tap(day)}
                 >
@@ -118,16 +126,17 @@ function DateRangeSheet({ value, onApply, onClose }: { value: DateRange | null; 
             type="button"
             className="sp-btn sp-btn--secondary"
             onClick={() => {
-              setDraft(null);
-              setWaitingForEnd(false);
+              setDraft(THIS_MONTH);
+              setStep(null);
+              setView({ y: 2026, m: 10 });
             }}
           >
-            Clear
+            Reset
           </button>
           <button
             type="button"
             className="sp-btn sp-btn--primary"
-            disabled={waitingForEnd}
+            disabled={step !== null}
             onClick={() => {
               onApply(draft);
               onClose();
@@ -155,10 +164,10 @@ export default function Activity() {
   const filter = (params.get('filter') as Filter) || 'all';
   const [query, setQuery] = useState('');
   const [sourceId, setSourceId] = useState('all');
-  // Dates: a precise range of days (null = the whole year).
-  const [range, setRange] = useState<DateRange | null>(null);
+  // Dates: This month by default; quick picks or a custom range of days.
+  const [range, setRange] = useState<DateRange>(THIS_MONTH);
   const [picking, setPicking] = useState<'source' | 'dates' | null>(null);
-  const inRange = (date: string) => !range || (date >= range.from && date <= range.to);
+  const inRange = (date: string) => date >= range.from && date <= range.to;
   const sourceOptions = [{ value: 'all', label: 'All sources' }, ...sources.map((s) => ({ value: s.id, label: s.name }))];
 
   const needsCount = payments.filter((p) => p.status === 'unsorted').length;

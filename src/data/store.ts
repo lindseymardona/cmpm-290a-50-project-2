@@ -145,6 +145,6 @@ export const useStore = create<State>()(
 
       resetDemo: () => set({ ...initial() }),
     }),
-    { name: 'earmark-demo-v9', partialize: (s) => ({ ...s, toast: null }) },
+    { name: 'earmark-demo-v10', partialize: (s) => ({ ...s, toast: null }) },
   ),
 );

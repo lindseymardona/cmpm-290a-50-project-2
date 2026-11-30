@@ -84,18 +84,16 @@ export function ExpenseEntry() {
   const [amount, setAmount] = useState('');
   const [note, setNote] = useState('');
   const [errors, setErrors] = useState<{ amount?: string; category?: string; note?: string }>({});
-  // Category: the app's suggestion from what she typed, until she taps a category herself.
-  // Tapping the selected one again clears it; "Use suggestion" brings the app's pick back.
+  // Category: the app's suggestion from what she typed, until she taps one herself.
+  // Tapping her pick again undoes it, and the suggestion comes back on its own.
   const suggestion = guessExpense(note) as ExpenseCategory | null;
-  const [manual, setManual] = useState<{ cat: ExpenseCategory | null } | null>(null);
-  const category = manual ? manual.cat : suggestion;
-  const isSuggested = !manual && category !== null;
+  const [manual, setManual] = useState<ExpenseCategory | null>(null);
+  const category = manual ?? suggestion;
+  const isSuggested = manual === null && category !== null;
+  const look = (v: ExpenseCategory) => (manual === v ? 'is-picked' : v === suggestion ? 'is-suggested' : '');
   const n = Number(amount) || 0;
 
-  const tap = (v: ExpenseCategory) => {
-    if (manual && manual.cat === v) setManual({ cat: null }); // tap again to deselect
-    else setManual({ cat: v }); // a tap on the suggestion confirms it
-  };
+  const tap = (v: ExpenseCategory) => setManual(manual === v ? null : v); // a tap on the suggestion confirms it
 
   const save = () => {
     const e = {
@@ -114,19 +112,21 @@ export function ExpenseEntry() {
   const MAIN: ExpenseCategory[] = ['gear', 'software', 'car', 'travel'];
   const MORE = (Object.keys(EXPENSE_LABEL) as ExpenseCategory[]).filter((c) => !MAIN.includes(c));
   const [moreOpen, setMoreOpen] = useState(false);
-  const extra = !moreOpen && category !== null && MORE.includes(category) ? category : null;
+  // Folded: her pick and the suggestion still show, as their own tiles, if they live under More.
+  const extras = moreOpen ? [] : [...new Set([manual, suggestion])].filter((c): c is ExpenseCategory => c !== null && MORE.includes(c));
 
   const tile = (v: ExpenseCategory, wide = false) => (
     <button
       key={v}
       type="button"
-      className={`sp-choice em-catbtn ${isSuggested && category === v ? 'is-suggested' : ''} ${wide ? 'em-catwide' : ''}`}
+      className={`sp-choice em-catbtn ${look(v)} ${wide ? 'em-catwide' : ''}`}
       aria-checked={category === v}
       role="radio"
       onClick={() => tap(v)}
     >
+      {manual === v && <Icon name="check" size={16} />}
       <span className="em-catlabel">{EXPENSE_LABEL[v]}</span>
-      {isSuggested && category === v && <span className="em-suggest">Suggested</span>}
+      {look(v) === 'is-suggested' && <span className="em-suggest">Suggested</span>}
     </button>
   );
 
@@ -147,22 +147,22 @@ export function ExpenseEntry() {
         <legend className="sp-field__label">What was it for?</legend>
         <div role="radiogroup" aria-label="What was it for?" className="sp-col" style={{ gap: 8 }}>
           <div className="em-two">{MAIN.map((v) => tile(v))}</div>
-          {extra && tile(extra, true)}
+          {extras.map((v) => tile(v, true))}
           {moreOpen && (
             <div className="em-catmore">
               {MORE.map((v) => (
                 <button
                   key={v}
                   type="button"
-                  className={`sp-chip em-chipcheck ${isSuggested && category === v ? 'is-suggested' : ''}`}
+                  className={`sp-chip em-chipcheck ${look(v)}`}
                   role="radio"
                   aria-checked={category === v}
-                  aria-pressed={category === v && !isSuggested}
+                  aria-pressed={manual === v}
                   onClick={() => tap(v)}
                 >
-                  {category === v && !isSuggested && <Icon name="check" size={14} />}
+                  {manual === v && <Icon name="check" size={14} />}
                   {EXPENSE_LABEL[v]}
-                  {isSuggested && category === v && <span className="em-suggest">Suggested</span>}
+                  {look(v) === 'is-suggested' && <span className="em-suggest">Suggested</span>}
                 </button>
               ))}
             </div>
@@ -176,11 +176,6 @@ export function ExpenseEntry() {
             {isSuggested ? 'Suggested from what you typed. Tap it to confirm, or pick another. ' : ''}Counts as {EXPENSE_TAX_LINE[category]} on your taxes.
           </span>
         ) : null}
-        {manual && suggestion && manual.cat !== suggestion && (
-          <button type="button" className="em-textlink em-left" onClick={() => setManual(null)}>
-            Use the suggestion: {EXPENSE_LABEL[suggestion]}
-          </button>
-        )}
         {errors.category && <span className="sp-field__help" style={{ color: 'var(--error)' }}>{errors.category}</span>}
       </fieldset>
       <div className="em-split body em-muted">

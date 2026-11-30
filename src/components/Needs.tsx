@@ -83,6 +83,18 @@ export function NeedsBanner({ count, onGo }: { count: number; onGo: () => void }
 }
 
 /** Activity → Needs a look: the app guesses from the note. One tap approves the guess; Change opens the payment page to fix it. */
+/** Split a note so the word the guess came from can be highlighted. */
+function notePieces(note: string, word: string | null): Array<{ text: string; hit: boolean }> {
+  if (!word) return [{ text: note, hit: false }];
+  const i = note.toLowerCase().indexOf(word.toLowerCase());
+  if (i < 0) return [{ text: note, hit: false }];
+  return [
+    { text: note.slice(0, i), hit: false },
+    { text: note.slice(i, i + word.length), hit: true },
+    { text: note.slice(i + word.length), hit: false },
+  ].filter((x) => x.text);
+}
+
 export function SortCard({ p }: { p: Payment }) {
   const { resolvePayment, showToast } = useStore();
   const guess = guessKind(p.note);
@@ -109,7 +121,21 @@ export function SortCard({ p }: { p: Payment }) {
           </span>
           <span className="caption em-muted">
             {PLATFORM_LABEL[p.platform]} · {shortDate(p.date)}
-            {p.note ? ` · “${p.note}”` : ''}
+            {p.note && (
+              <>
+                {' · “'}
+                {notePieces(p.note, word).map((piece, i) =>
+                  piece.hit ? (
+                    <mark key={i} className={`em-noteword em-noteword--${guess}`}>
+                      {piece.text}
+                    </mark>
+                  ) : (
+                    <span key={i}>{piece.text}</span>
+                  ),
+                )}
+                {'”'}
+              </>
+            )}
           </span>
         </span>
         <span className="body-strong sp-num">{money(p.amount)}</span>
@@ -129,14 +155,19 @@ export function SortCard({ p }: { p: Payment }) {
             <Icon name="unsure" size={14} /> Not sure
           </span>
         )}
-        <span className="caption em-muted">
-          {guess ? `guessed from “${word}”` : p.note ? 'the note doesn’t say' : 'no note to go on'}
+        <span className="em-moneyline">
+          {guess === 'personal' ? (
+            <>
+              <strong className="em-yours">All {money(p.amount)} yours</strong> · nothing set aside
+            </>
+          ) : (
+            <>
+              {!guess && 'If work: '}
+              <strong className="em-taxamt">{money(ifWork)}</strong> set aside · <strong className="em-yours">{money(round(p.amount - p.fee - ifWork))}</strong> yours
+            </>
+          )}
         </span>
       </div>
-      <span className="caption em-muted">
-        {guess === 'personal' ? 'Not counted as income' : `${money(ifWork)} to set aside · ${money(round(p.amount - p.fee - ifWork))} yours`}
-        {guess ? '' : ' if it’s work'}
-      </span>
 
       {!asking ? (
         <div className="em-two">

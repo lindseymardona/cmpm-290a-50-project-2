@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import { useStore } from '../data/store';
 import { initials, money, money0, monthSummary, pendingSetAside, setAsideFor, setAsideSoFar } from '../lib/money';
 import { NeedsCard } from '../components/Needs';
-import { Icon, Logo, PaymentRow, StackedBar, WhatsThis } from '../components/ui';
+import { Icon, PaymentRow, StackedBar, WhatsThis } from '../components/ui';
 
 export default function Home() {
   const { payments, sources, expenses, events } = useStore();
@@ -17,8 +17,7 @@ export default function Home() {
   return (
     <div className="em-screen">
       <header className="em-hello">
-        <div className="sp-col" style={{ gap: 10 }}>
-          <Logo />
+        <div>
           <h1 className="title-lg" style={{ margin: 0 }}>
             Hi, Maya
           </h1>

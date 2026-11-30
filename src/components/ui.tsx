@@ -34,6 +34,13 @@ const PATHS: Record<string, ReactNode> = {
     </>
   ),
   check: <path d="M5 12l5 5 9-10" />,
+  calendar: (
+    <>
+      <rect x="4" y="5.5" width="16" height="14" rx="2" />
+      <path d="M4 10h16M8.5 3.5v4M15.5 3.5v4" />
+    </>
+  ),
+  filter: <path d="M4 6h16M7 12h10M10 18h4" />,
   work: (
     <>
       <rect x="3.5" y="7.5" width="17" height="12" rx="2" />
@@ -64,10 +71,13 @@ export function Icon({ name, size = 22 }: { name: keyof typeof PATHS | string; s
 }
 
 /* ---------- Bottom-sheet picker (in place of a web <select>) ---------- */
-export function PickerButton({ label, value, onClick }: { label: string; value: string; onClick: () => void }) {
+export function PickerButton({ label, value, icon, onClick }: { label: string; value: string; icon: string; onClick: () => void }) {
   return (
-    <button type="button" className="em-picker" aria-haspopup="dialog" onClick={onClick}>
-      <span className="em-muted">{label}:</span> <strong>{value}</strong>
+    <button type="button" className="em-picker" aria-haspopup="dialog" aria-label={`${label}: ${value}`} onClick={onClick}>
+      <span className="em-picker__icon">
+        <Icon name={icon} size={16} />
+      </span>
+      <strong className="em-picker__value">{value}</strong>
       <span className="em-picker__chev">
         <Icon name="chevron" size={14} />
       </span>

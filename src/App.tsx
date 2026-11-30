@@ -1,7 +1,7 @@
 /** App shell: phone frame, routes, bottom tabs, the Add sheet and toasts. */
 import { useEffect, useRef, useState } from 'react';
 import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
-import { Icon, TabBar, Toast } from './components/ui';
+import { Icon, Logo, TabBar, Toast } from './components/ui';
 import Activity from './screens/Activity';
 import { AddIncome, ExpenseEntry, TransferCheck } from './screens/Add';
 import Home from './screens/Home';
@@ -63,15 +63,24 @@ export default function App() {
   const [adding, setAdding] = useState(false);
   const scroller = useRef<HTMLDivElement>(null);
   const showTabs = pathname === '/' || pathname.startsWith('/activity') || pathname.startsWith('/you');
+  // The three tab screens get a slim sticky brand bar; its shadow shows once content scrolls under it.
+  const tabRoot = pathname === '/' || pathname === '/activity' || pathname === '/you';
+  const [scrolled, setScrolled] = useState(false);
 
   useEffect(() => {
     scroller.current?.scrollTo({ top: 0 });
+    setScrolled(false);
   }, [pathname]);
 
   return (
     <div className="em-stage">
       <div className="em-phone">
-        <div ref={scroller} className={`em-scroll ${showTabs ? 'has-tabs' : ''}`}>
+        <div ref={scroller} className={`em-scroll ${showTabs ? 'has-tabs' : ''}`} onScroll={(e) => setScrolled(e.currentTarget.scrollTop > 4)}>
+          {tabRoot && (
+            <header className={`em-appbar ${scrolled ? 'is-scrolled' : ''}`}>
+              <Logo />
+            </header>
+          )}
           <Routes>
             <Route path="/" element={<Home />} />
             <Route path="/activity" element={<Activity />} />

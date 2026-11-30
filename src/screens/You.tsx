@@ -434,7 +434,7 @@ export function YearSummary() {
       </section>
 
       <section className="sp-card">
-        <span className="sp-card__label">Work expenses by tax category</span>
+        <span className="sp-card__label">Music gigs · work expenses by tax category</span>
         <table className="sp-table em-taxtable">
           <thead>
             <tr>
@@ -460,7 +460,7 @@ export function YearSummary() {
             </tr>
           </tfoot>
         </table>
-        <span className="caption em-muted">These go on the expense lines of Schedule C, the self-employment part of your tax return.</span>
+        <span className="caption em-muted">These go on the expense lines of Schedule C, the self-employment part of your tax return. It’s one form per kind of business, not per gig, so all your music work goes on this one.</span>
       </section>
 
       {unsure.length > 0 && (

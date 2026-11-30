@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useStore } from '../data/store';
 import type { Payment, Status } from '../data/types';
-import { guessKind, money, PLATFORM_LABEL, setAsideFor, shortDate } from '../lib/money';
+import { guessKind, money, shortName, PLATFORM_LABEL, setAsideFor, shortDate } from '../lib/money';
 import { GigCosts, Receipt } from '../components/Receipt';
 import { Badge, ChoiceGroup, Icon, TopBar, WhatsThis } from '../components/ui';
 
@@ -40,7 +40,7 @@ export default function PaymentDetail() {
   }
   const source = sources.find((s) => s.id === p.sourceId);
   const sorting = p.status === 'unsorted' || changing;
-  const first = p.name.split(' ')[0];
+  const first = shortName(p.name);
 
   // While she's choosing, the split below shows what her answer would mean.
   const preview: Payment = sorting
